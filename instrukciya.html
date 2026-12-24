@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Інструкція до планувальника</title>
+<meta name="claude:search" content="Інтерактивна інструкція українською до планувальника маршруту дрона. Схема екрана з точками, які пояснюють кожну кнопку, швидкий старт у шість кроків і розділи з пошуком: точки, висота, зв'язок, вітер, обладнання, лог польоту, офлайн. Темна сторінка в стилі карти, схожа на довідку до мобільного застосунку.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1220;--bg2:#111a2e;--line:#243049;--ink:#E7ECF5;--mute:#93A1B8;--sky:#38BDF8;--yel:#FACC15;--ok:#4ADE80;--bad:#F87171;--org:#FB923C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+h1,h2,h3{line-height:1.08;margin:0}
+a{color:var(--sky)}
+button{font:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,48px);align-items:center}
+.top h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.top p.lead{font-size:18px;color:var(--mute);max-width:34em;margin:14px 0 20px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:700;text-decoration:none}
+.cta .p{background:var(--sky);color:#0B1220}.cta .s{border:2px solid var(--line);color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:14px;align-items:start}
+.stage svg{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--line);background:#14301f}
+.hs{cursor:pointer}.hs circle.r{fill:var(--yel);stroke:#0B1220;stroke-width:2}.hs text{font:800 13px Onest,sans-serif;fill:#0B1220;pointer-events:none}
+.hs.on circle.r{fill:var(--sky)}
+.hs:focus{outline:none}.hs:focus-visible circle.r{stroke:#fff;stroke-width:3}
+.tip{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:220px}
+.tip h3{font-size:19px;margin-bottom:8px}.tip p{margin:0 0 8px;color:var(--ink)}.tip small{color:var(--mute);font-size:13px}
+.tipnav{display:flex;gap:8px;margin-top:10px}.tipnav button{min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.stage{grid-template-columns:minmax(0,1fr)}.tip{min-height:0}}
+</style>
+<header class="band">
+<div class="wrap top">
+  <div>
+    <h1>План маршруту: як ним користуватися</h1>
+    <p class="lead">Планувальник прокладає маршрут дрона в обхід сіл, показує висоту до землі на всьому шляху, рахує зв'язок зі щоглою, вітер на висоті польоту і готує місію для польотного контролера. Натисни на жовті цифри на схемі — побачиш, що робить кожна кнопка.</p>
+    <div class="cta"><a class="p" href="https://hita4i.github.io/Planer/">Відкрити планувальник</a><a class="s" href="#start">Швидкий старт</a></div>
+  </div>
+  <div class="stage">
+    <svg id="mock" viewBox="0 0 400 560" role="img" aria-label="Схема екрана планувальника з пронумерованими підказками">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f3d27"/><stop offset="1" stop-color="#2c4a2a"/></linearGradient>
+      </defs>
+      <rect width="400" height="560" fill="url(#g1)"/>
+      <path d="M0 120 L140 90 L170 210 L0 240Z" fill="#3a5a33"/><path d="M220 40 L400 20 L400 170 L250 190Z" fill="#4b5d34"/>
+      <path d="M180 300 L400 280 L400 420 L210 440Z" fill="#294a2f"/><path d="M0 360 L120 340 L150 470 L0 500Z" fill="#5a5b3a"/>
+      <path d="M40 250 C90 230 120 260 110 300 C100 330 50 330 35 300Z" fill="#7a3a3a" opacity=".55" stroke="#F87171" stroke-width="1.5"/>
+      <path d="M250 200 C300 190 330 215 318 245 C305 270 262 262 250 240Z" fill="#7a3a3a" opacity=".55" stroke="#F87171" stroke-width="1.5"/>
+      <polyline points="110,470 150,400 190,330 230,290 270,170 300,90" fill="none" stroke="#0B1220" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+      <polyline points="110,470 150,400 190,330" fill="none" stroke="#4ADE80" stroke-width="6" stroke-linecap="round"/>
+      <polyline points="190,330 230,290 270,170" fill="none" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/>
+      <polyline points="270,170 300,90" fill="none" stroke="#F87171" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="190" cy="330" r="7" fill="#FACC15" stroke="#0B1220" stroke-width="2"/><circle cx="270" cy="170" r="7" fill="#FACC15" stroke="#0B1220" stroke-width="2"/>
+      <circle cx="210" cy="310" r="9" fill="#0B1220" stroke="#38BDF8" stroke-width="2.5"/><path d="M205 310h10M210 305v10" stroke="#38BDF8" stroke-width="2.5"/>
+      <circle cx="110" cy="470" r="13" fill="#4ADE80" stroke="#fff" stroke-width="2.5"/><text x="110" y="475" text-anchor="middle" font-weight="800" font-size="13" fill="#0B1220">A</text>
+      <circle cx="300" cy="90" r="13" fill="#F87171" stroke="#fff" stroke-width="2.5"/><text x="300" y="95" text-anchor="middle" font-weight="800" font-size="13" fill="#0B1220">B</text>
+      <circle cx="110" cy="470" r="70" fill="#4ADE80" opacity=".12" stroke="#4ADE80" stroke-width="1.5"/>
+      <line x1="232" y1="288" x2="300" y2="230" stroke="#FB923C" stroke-width="2" stroke-dasharray="5 4"/>
+      <rect x="236" y="258" width="104" height="22" rx="6" fill="#0B1220" stroke="#FB923C"/><text x="288" y="273" text-anchor="middle" font-size="11" font-weight="700" fill="#FDBA74">340 м · Горбачі</text>
+      <rect x="150" y="380" width="186" height="22" rx="6" fill="#0B1220" stroke="#4ADE80"/><text x="243" y="395" text-anchor="middle" font-size="11" font-weight="700" fill="#E7ECF5">10 км · до землі 165 м · від 32 м</text>
+      <rect x="60" y="390" width="62" height="22" rx="6" fill="#0B1220" stroke="#FACC15"/><text x="91" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#FDE68A">Аз 046°</text>
+      <rect x="196" y="72" width="78" height="22" rx="6" fill="#0B1220" stroke="#FDE68A"/><text x="235" y="87" text-anchor="middle" font-size="11" font-weight="700" fill="#FDE68A">📡 42,9 км</text>
+      <rect x="12" y="12" width="34" height="62" rx="6" fill="#fff"/><text x="29" y="36" text-anchor="middle" font-size="20" fill="#0B1220">+</text><text x="29" y="64" text-anchor="middle" font-size="20" fill="#0B1220">−</text>
+      <rect x="12" y="84" width="34" height="34" rx="8" fill="#fff"/><circle cx="29" cy="101" r="7" fill="none" stroke="#0B1220" stroke-width="2.5"/><circle cx="29" cy="101" r="2.5" fill="#0B1220"/>
+      <circle cx="29" cy="146" r="18" fill="#0B1220" stroke="#475569" stroke-width="1.5"/><path d="M29 132 L33 146 L25 146Z" fill="#F87171"/><path d="M29 160 L33 146 L25 146Z" fill="#64748B"/>
+      <rect x="250" y="12" width="138" height="34" rx="17" fill="#0B1220" stroke="#38BDF8" stroke-width="2"/><text x="319" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#E7ECF5">🌬 Оновити прогноз</text>
+      <g font-size="12" font-weight="800" text-anchor="middle">
+        <circle cx="370" cy="300" r="18" fill="#0B1220" stroke="#C084FC" stroke-width="2"/><text x="370" y="305" fill="#C084FC">⚡</text>
+        <circle cx="370" cy="342" r="18" fill="#0B1220" stroke="#FDE68A" stroke-width="2"/><text x="370" y="347" fill="#FDE68A">📡</text>
+        <circle cx="370" cy="384" r="18" fill="#0B1220" stroke="#4ADE80" stroke-width="2"/><text x="370" y="389" fill="#4ADE80">🌬</text>
+        <circle cx="370" cy="426" r="18" fill="#0B1220" stroke="#FDE68A" stroke-width="2"/><text x="370" y="431" fill="#FDE68A">Аз</text>
+        <circle cx="370" cy="468" r="18" fill="#0B1220" stroke="#FB923C" stroke-width="2"/><text x="370" y="473" fill="#FB923C">🏘</text>
+        <circle cx="370" cy="510" r="18" fill="#38BDF8"/><text x="370" y="515" fill="#0B1220">км</text>
+      </g>
+      <rect x="12" y="522" width="140" height="30" rx="15" fill="#0B1220" stroke="#38BDF8" stroke-width="2"/><text x="82" y="542" text-anchor="middle" font-size="12" font-weight="800" fill="#E7ECF5">☰ Показати панель</text>
+      <rect x="196" y="522" width="140" height="30" rx="15" fill="#38BDF8"/><text x="266" y="542" text-anchor="middle" font-size="12" font-weight="800" fill="#0B1220">▶ Побудувати</text>
+      <g id="hss"></g>
+    </svg>
+    <div class="tip" id="tip" aria-live="polite"><h3>Натисни на цифру</h3><p>Кожна жовта цифра на схемі — це кнопка або позначка справжнього планувальника. Пояснення з'явиться тут.</p><small>Або гортай стрілками.</small>
+      <div class="tipnav"><button id="tPrev" type="button" aria-label="Попередня підказка">←</button><button id="tNext" type="button" aria-label="Наступна підказка">→</button></div></div>
+  </div>
+</div>
+</header>
+
+<style>
+.start{background:var(--bg2);border-block:1px solid var(--line)}
+.start h2,.sec h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{position:relative;padding:18px 16px 16px 62px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:16px;width:36px;height:36px;border-radius:50%;background:var(--sky);color:#0B1220;font-weight:800;display:grid;place-items:center;font-size:17px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}.steps span{color:var(--mute)}
+.steps li.done{border-color:var(--ok)}.steps li.done::before{content:'✓';background:var(--ok)}
+.steps button{margin-top:10px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.prog{height:8px;border-radius:4px;background:var(--line);margin:0 0 18px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+</style>
+<section class="band start" id="start">
+<div class="wrap">
+  <h2>Швидкий старт — шість кроків</h2>
+  <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+  <ol class="steps" id="steps"></ol>
+</div>
+</section>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tools .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:10px}
+#q{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 16px;border-radius:23px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1 1 100%;padding-bottom:2px}
+.chips a{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.tools button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.tools{position:static}}
+</style>
+<div class="tools">
+  <div class="wrap">
+    <input id="q" type="search" placeholder="Пошук: вітер, щогла, Herelink, офлайн…" aria-label="Пошук в інструкції" autocomplete="off">
+    <button id="openAll" type="button">Розгорнути все</button>
+    <nav class="chips" id="chips" aria-label="Розділи"></nav>
+  </div>
+</div>
+
+<style>
+.sec{border-bottom:1px solid var(--line)}
+.sec .intro{color:var(--mute);max-width:46em;margin:-8px 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+details.c{background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+details.c>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;font-weight:700;font-size:17px;position:relative;min-height:44px}
+details.c>summary::-webkit-details-marker{display:none}
+details.c>summary::after{content:'▾';position:absolute;right:16px;top:14px;color:var(--mute);transition:transform .15s}
+details.c[open]>summary::after{transform:rotate(180deg)}
+details.c>div{padding:0 16px 14px;color:var(--ink)}
+details.c p{margin:0 0 8px}details.c ul{margin:0 0 8px;padding-left:20px}details.c li{margin:3px 0}
+.k{display:inline-block;padding:1px 8px;border-radius:7px;background:#0B1220;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.note{border-left:3px solid var(--yel);padding:2px 0 2px 10px;color:var(--mute);font-size:15px}
+mark{background:rgba(250,204,21,.35);color:inherit;border-radius:3px}
+.empty{display:none;color:var(--mute);padding:24px 0}
+</style>
+<main id="secs"></main>
+<p class="band empty" id="empty">Нічого не знайдено. Спробуй інше слово — наприклад «висота», «точка» чи «лог».</p>
+
+<style>
+footer{color:var(--mute);font-size:14px}footer p{margin:0 0 6px;max-width:60em}
+</style>
+<footer class="band">
+<div class="wrap">
+  <p>Інструкція до версії v1-A.26. Дані карт: Esri, Maxar, OpenStreetMap, AWS Terrain Tiles (SRTM), ESA WorldCover, прогноз — Open-Meteo. Розрахунки зв'язку й вітру — оцінки: перевіряй на місці.</p>
+  <p>Маршрути й налаштування зберігаються лише у твоєму браузері. Час від часу вивантажуй їх у файл.</p>
+</div>
+</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+
+// ---------- hotspots on the screen mock ----------
+const HS=[
+ {x:110,y:500,t:'Старт A і фініш B',p:['Довге натискання на карті ставить точку (на комп\'ютері — правий клік). Що ставиться, обирається кнопками «старт A / фініш B» у панелі.','Точки можна перетягувати пальцем. Координати можна вписати чи вставити в панелі.']},
+ {x:150,y:440,t:'Колір маршруту',p:['Зелений — до землі вистачає запасу, жовтий — тісно, червоний — нижче мінімального запасу або без зв\'язку зі щоглою.','Під картою — профіль висот: проведи по ньому пальцем, і точка з\'явиться на карті.']},
+ {x:270,y:145,t:'Жовті точки маршруту',p:['Перетягни жовту точку, щоб змінити частину маршруту, — профіль і зв\'язок перерахуються, масштаб карти лишиться.','Довге натискання на жовтій точці видаляє її.']},
+ {x:228,y:330,t:'Синій «＋» — новий вигин',p:['Кружок «＋» посередині відрізка: потягни — і на маршруті з\'явиться нова точка-вигин.']},
+ {x:330,y:395,t:'Мітки кілометрів',p:['Кожен кілометр: «до землі» — скільки метрів під дроном, «зв\'язок від» — з якої висоти над землею зв\'язок зі щоглою чистий.','Кнопка «км» праворуч лишає на мітках тільки відстань.']},
+ {x:62,y:375,t:'Азимут',p:['Ліворуч від мітки — азимут напрямку польоту. Мітки «↱ 3,7 км → Аз 046°» показують, де повертати і на який курс.','Кнопка «Аз» ховає азимути й повороти.']},
+ {x:290,y:250,t:'Відстань до села',p:['Помаранчевий пунктир — до найближчої забудови. Кнопка 🏘 ховає ці підписи.']},
+ {x:212,y:58,t:'Відстань від щогли',p:['Біля B, C, D… завжди видно, скільки до них від щогли (точки зльоту).','Кнопка 📡 показує ще й куди навести антену станції: азимут і кут нахилу.']},
+ {x:180,y:465,t:'Радіус навколо точки',p:['Під кожною точкою в панелі є «⭕ Радіус … км» і галочка «на карті». Коло зафарбовується кольором точки.']},
+ {x:62,y:146,t:'Компас і GPS',p:['◎ показує, де ти зараз, і тримає точку по центру. Компас: північ завжди вгорі; натисни — синя стрілка покаже, куди дивиться телефон.','GPS і компас працюють тільки на сайті (https), не з файлу із «Завантажень».']},
+ {x:246,y:52,t:'Оновити прогноз',p:['Бере прогноз вітру по всьому маршруту. На кнопці — найсильніший вітер і час. Стрілки вітру на карті вмикає 🌬 праворуч.']},
+ {x:340,y:300,t:'Кнопки праворуч',p:['⚡ — ЛЕП і вишки біля маршруту (до 2 км). 📡 — напрямки антени. 🌬 — стрілки вітру. Аз — азимути. 🏘 — відстані до сіл. км — коротші мітки.','Вибір запам\'ятовується.']},
+ {x:266,y:512,t:'Побудувати',p:['Будує маршрут від A через C, D… до B, в обхід сіл (якщо обхід увімкнено), і рахує висоти, зв\'язок, вітер і ЛЕП.']},
+ {x:82,y:512,t:'Панель',p:['Усі налаштування й результати. Розділи згортаються; у заголовку кожного — короткий підсумок (наприклад «✅ видно всюди · від 45 м»).']}
+];
+let cur=-1;
+$('hss').innerHTML=HS.map((h,i)=>`<g class="hs" tabindex="0" role="button" data-i="${i}" aria-label="${h.t}"><circle class="r" cx="${h.x}" cy="${h.y}" r="12"/><text x="${h.x}" y="${h.y+4.5}" text-anchor="middle">${i+1}</text></g>`).join('');
+const showTip=i=>{cur=(i+HS.length)%HS.length;const h=HS[cur];
+  $('tip').querySelector('h3').textContent=`${cur+1}. ${h.t}`;
+  $('tip').querySelectorAll('p,small').forEach(e=>e.remove());
+  const nav=$('tip').querySelector('.tipnav');h.p.forEach(t=>{const p=document.createElement('p');p.textContent=t;nav.before(p);});
+  document.querySelectorAll('.hs').forEach((g,k)=>g.classList.toggle('on',k===cur));};
+$('hss').addEventListener('click',e=>{const g=e.target.closest('.hs');if(g)showTip(+g.dataset.i);});
+$('hss').addEventListener('keydown',e=>{const g=e.target.closest('.hs');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showTip(+g.dataset.i);}});
+$('tPrev').onclick=()=>showTip(cur<0?HS.length-1:cur-1);$('tNext').onclick=()=>showTip(cur+1);
+
+// ---------- quick start ----------
+const ST=[
+ ['Відкрий сайт і постав іконку','У Chrome: ⋮ → «Додати на головний екран». На iPhone: «Поділитися» → «На екран Додому» — так дані не зітруться.'],
+ ['Постав старт A і фініш B','Довге натискання на карті, координати в полях, 🔍 пошук села за назвою або «📍 Старт = поточне місцезнаходження».'],
+ ['Задай висоту і щоглу','У «✈️ Політ»: висота польоту, мінімальний запас до землі, швидкість, висота щогли (за замовчуванням 8 м).'],
+ ['Натисни «▶ Побудувати»','Маршрут обійде села. Перевір колір лінії й мітки кілометрів. Потягни жовті точки, якщо щось не так.'],
+ ['Перевір зв\'язок і вітер','«📡 Зв\'язок» — чи бачить дрон щоглу; заповни обладнання. «🌬 Вітер» — сила й напрям на висоті польоту, до 3 діб уперед.'],
+ ['Збережи й поділись','«💾 Мої маршрути» — зберегти. «📤 Поділитися» — файл або посилання. «🛩 Місія» — файл для польотного контролера. Перед виїздом — «📦 Все для маршруту офлайн».']
+];
+let done=[];try{done=JSON.parse(localStorage.getItem('pl-guide-steps')||'[]');}catch(e){}
+const drawSteps=()=>{$('steps').innerHTML=ST.map((s,i)=>`<li class="${done.includes(i)?'done':''}"><b>${s[0]}</b><span>${s[1]}</span><br><button type="button" data-s="${i}">${done.includes(i)?'Скасувати':'Готово'}</button></li>`).join('');
+  $('pbar').style.width=(done.length/ST.length*100)+'%';};
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;done=done.includes(i)?done.filter(x=>x!==i):done.concat(i);try{localStorage.setItem('pl-guide-steps',JSON.stringify(done));}catch(e){}drawSteps();});
+drawSteps();
+
+// ---------- sections ----------
+const K=t=>`<span class="k">${t}</span>`;
+const SEC=[
+ {id:'points',t:'Точки маршруту',i:'Старт, фініш, проміжні точки і швидкий пошук місця.',c:[
+  ['Як поставити точку',`<ul><li>Довге натискання на карті — ставить точку, вибрану кнопками ${K('старт A')} / ${K('фініш B')}.</li><li>Координати в полях: «49.408769, 23.793216», градуси «49°24′31.6″N 23°47′35.6″E» — пару можна вставити в будь-яке поле, вона сама розкладеться.</li><li>${K('↗')} — показати на карті, ${K('📋')} — скопіювати, ${K('G')} — відкрити в Google Maps.</li></ul>`],
+  ['Пошук населеного пункту',`<p>Угорі розділу «📍 Точки маршруту» — поле 🔍. Пиши назву українською, натисни Enter. Біля кожного варіанта: ${K('↗')} показати, ${K('A')} старт, ${K('B')} фініш, ${K('＋')} додати наступною точкою.</p><p class="note">Потрібен інтернет. Ближчі до видимої частини карти варіанти — вище.</p>`],
+  ['Де я зараз (GPS)',`<p>${K('📍 Старт = поточне місцезнаходження')} або ${K('◎')} на карті. Браузер спитає дозвіл — натисни «Дозволити».</p><p class="note">Не працює, якщо файл відкрито з «Завантажень» (адреса content://) або в попередньому перегляді месенджера. Відкривай сайт hita4i.github.io/Planer/.</p>`],
+  ['Точки C, D… (продовжити маршрут)',`<p>${K('＋ Додати точку')} ставить наступну точку на заданий крок (5 км) від попередньої в тому ж напрямку. Її можна перетягнути або вписати координати. До 20 точок.</p>`],
+  ['Радіус навколо точки',`<p>Під кожною точкою — «⭕ Радіус [5] км» і галочка «на карті». Коло зафарбовується кольором точки: A — зелений, B — червоний, 0 — фіолетовий, C, D… — помаранчеві.</p>`],
+  ['Вставити повідомлення з координатами',`<p>«📋 Вставити повідомлення / посилання» — вставляй текст із месенджера чи посилання Google Maps, планувальник сам знайде координати старту й фінішу.</p>`]]},
+ {id:'flight',t:'Політ і висота',i:'Від чого рахується висота і що означають цифри.',c:[
+  ['Висота і запас',`<ul><li><b>Висота польоту</b> — на якій висоті летить дрон.</li><li><b>Мінімальний запас до землі</b> — нижче цього лінія маршруту стає червоною.</li><li><b>Швидкість</b> — для часу польоту. <b>Вітер, який тримає дрон</b> — поріг для попереджень.</li></ul>`],
+  ['«Рівно від нуля» чи «над рельєфом»',`<p>${K('рівно від нуля')} — дрон тримає одну висоту відносно точки зльоту (як баро). ${K('над рельєфом')} — тримає задану висоту над землею, повторюючи пагорби (для місії з терейн-фоловінгом).</p>`],
+  ['Нуль висоти',`<p>Точка, від якої дрон рахує висоту: ${K('нуль у старті A')} або ${K('своя точка 0')}, якщо злітаєш не з A.</p>`],
+  ['Щогла',`<p>Висота антени станції над землею в точці зльоту (за замовчуванням 8 м). З її верхівки рахується пряма видимість і зв'язок.</p>`],
+  ['Підібрати висоту',`<p>Кнопка під профілем ставить найменшу висоту, за якої весь маршрут має мінімальний запас до землі. «Підібрати висоту для зв'язку» — найменшу, з якої щоглу видно на всьому шляху.</p>`]]},
+ {id:'route',t:'Побудова і правка маршруту',i:'Обхід сіл, перетягування, мітки на карті.',c:[
+  ['Обхід населених пунктів',`<p>У «🏘 Обхід населених пунктів» — галочка і відступ від забудови (метрів). Маршрут обходить села з цим відступом; там, де обійти не можна, пройде над забудовою — побачиш це в «Найближче до забудови».</p>`],
+  ['Правка після побудови',`<ul><li>Перетягни жовту точку — частина маршруту зміниться, масштаб карти лишиться.</li><li>Довге натискання на жовтій точці — видалити її.</li><li>Синій ${K('＋')} посередині відрізка — додати вигин.</li></ul>`],
+  ['Мітки кілометрів',`<p>«10 км · до землі 165 м · зв'язок від 32 м»: скільки метрів під дроном і з якої висоти над землею зв'язок чистий. «зв'язку не вистачить» — потужності обладнання не вистачає навіть без перешкод. ${K('км')} ховає все, крім відстані.</p>`],
+  ['Азимути й повороти',`<p>Ліворуч від мітки км — курс. «↱ 3,7 км → Аз 046°» — на 3,7 км поверни на курс 046°. ${K('Аз')} ховає ці підписи.</p>`],
+  ['Щогла і антена',`<p>Біля B, C, D… — «📡 42,9 км», відстань від щогли. ${K('📡')} додає, куди навести антену станції: азимут і кут (наприклад «Аз 038° · +1,0°»).</p>`]]},
+ {id:'link',t:'Зв\'язок і обладнання',i:'Чи бачить дрон щоглу і чи вистачить потужності.',c:[
+  ['Як читати розділ «📡 Зв\'язок»',`<p>У заголовку — підсумок: «✅ видно всюди · від 45 м», «⚠ Френель зачеплено», «⛔ закрито 12%» або «❌ потужності не вистачає з 2,3 км». Усередині — висновок, що робити, кольорова смуга по маршруту зі шкалою км.</p>`],
+  ['Зона Френеля коротко',`<p>Сигнал іде не тонким променем, а «сигарою» між антенами. Якщо пагорб чи ліс зачіпає її більше ніж на 40%, сигнал слабшає, навіть коли щоглу «видно». Планувальник рахує 60% першої зони.</p>`],
+  ['Обладнання: вибір системи',`<p>У «⚙️ Обладнання й бюджет лінії» спершу обери систему:</p><ul><li><b>ELRS 2,4 + аналогове відео 5,8</b> — окремі канали, детальна таблиця.</li><li><b>Herelink</b> — один канал 2,4 ГГц на все.</li><li><b>WFB-ng / OpenIPC 5,8 або 2,4</b> — один канал на все.</li></ul><p>Для Herelink і WFB: щогла — підсилювач і антена; дрон — основна антена й, за потреби, друга антена з окремим підсилювачем (наприклад, патч назад).</p>`],
+  ['Шаблони підсилювачів і антен',`<p>Підсилювачі: 1, 2, 4, 5, 8, 10 Вт (Sunhans), свій. Антени: штир ≈2 дБі, штатна Herelink ≈3, колінеар ≈6, патч 8/11, панель 14, хелікс ≈12, яги ≈15, своя.</p><p class="note">Не знаєш точно — став менше: у полі буде краще, ніж у розрахунку, а не гірше.</p>`],
+  ['Чутливість і запас',`<p>Паспортні цифри оптимістичні. Реалістично: Herelink −90 дБм для картинки, WFB −85…−90. Запас на замирання 10 дБ — обережно, 6 — на межі. Найкраще — підібрати так, щоб розрахунок збігся з вашим реальним польотом.</p>`],
+  ['Чого розрахунок не знає',`<ul><li>Ліс біля щогли: 50–100 м лісу «з'їдають» 17–26 дБ на 2,4 ГГц. Підніми антену над кронами або стань на галявині.</li><li>Перешкоди в ефірі (Wi-Fi, РЕБ) — реальна чутливість гірша.</li><li>Патч «назад» на дроні працює, поки дрон летить від щогли.</li></ul>`]]},
+ {id:'wind',t:'Вітер',i:'Прогноз по маршруту на висоті польоту.',c:[
+  ['Що показує розділ',`<p>Найсильніший і найзустрічніший вітер, пориви, час польоту з вітром і таблицю для середини маршруту на висотах 50, 100, 200, 300, 500 і 800 м над землею.</p>`],
+  ['Коли летіти',`<p>Список часу: «зараз» або будь-яка година до 3 діб уперед (наприклад «вт 14:00»). ${K('🌬 Оновити прогноз')} на карті бере свіжі дані.</p>`],
+  ['Стрілки на карті',`<p>Стрілка показує, <b>куди</b> дме вітер; чим швидше біжать смужки — тим він сильніший. Колір — наскільки близько до межі дрона. ${K('🌬')} праворуч ховає стрілки.</p>`],
+  ['Звідки дані',`<p>Open-Meteo: висоти 10–180 м і рівні тиску приблизно до 2 км, перераховані у висоту над землею. Це прогноз — перед вильотом онови.</p>`]]},
+ {id:'result',t:'Результат і обмін',i:'ЛЕП, села, файли, місія для контролера.',c:[
+  ['⚡ ЛЕП, вишки, щогли',`<p>Лінії електропередач і вишки до 2 км від маршруту з OpenStreetMap: де перетинаєш і скільки метрів до дрона. Дані не повні — дивись знімок.</p>`],
+  ['🏘 Села й міста',`<p>Список найближчих сіл до маршруту з відстанню. У згорнутому заголовку — найближче.</p>`],
+  ['📤 Поділитися',`<ul><li><b>Файл</b> — повна копія з порахованим маршрутом, відкривається будь-коли однаково.</li><li><b>Посилання</b> — короткий адрес; маршрут перераховується новою версією планувальника.</li></ul><p>Отримувач бачить чисту карту (лише км), підказки вмикає кнопками 🏘, Аз, 📡.</p>`],
+  ['🛩 Місія для контролера',`<p>Файли для ArduPilot (.waypoints), QGroundControl (.plan), INAV (.mission) і GPX — з висотами, що враховують режим «від нуля» чи «над рельєфом». Обери, що робити в кінці: повернутись, сісти чи висіти.</p>`],
+  ['KML, CSV, точки',`<p>Для Google Earth, таблиць або щоб скинути в чат координати точок.</p>`]]},
+ {id:'tools',t:'Інструменти',i:'Збереження, вибір місця старту, вершини, лог, офлайн.',c:[
+  ['💾 Мої маршрути й точки',`<p>Зберігає маршрут з усіма налаштуваннями та окремі точки (★ на карті). «Вивантажити у файл» — щоб передати іншому або не втратити; «Завантажити з файлу» додає до наявних.</p><p class="note">Збереження живуть у браузері цього телефону. Очищення даних браузера їх видалить.</p>`],
+  ['🎯 Підібрати місце старту',`<p>Шукає біля A рівну відкриту галявину (поле, луг) без лісу, води й забудови поруч і рахує, з якої висоти дрон тримає зв'язок по всьому маршруту. Біля кожного місця: ${K('A')} зробити стартом, ${K('0')} поставити щоглу, ${K('📋')}.</p><p class="note">Ліси — з ESA WorldCover (або OSM). Галявину все одно перевір на знімку чи на місці.</p>`],
+  ['⛰ Найвищі вершини',`<p>10–20 найвищих точок у радіусі 5 км від A — де можна стати з щоглою.</p>`],
+  ['📈 Лог польоту',`<p>Завантаж лог. З ArduPilot .bin працює все нижче; з CSV (EdgeTX, Blackbox Explorer), GPX чи KML — трек, відхилення від плану і LQ/RSSI, якщо вони є у файлі.</p><ul><li><b>📶 Втрати зв'язку</b> — де, на якій висоті й на скільки зник пульт, і що про це місце каже розрахунок.</li><li><b>📈 Профіль</b> — висота польоту проти потрібної за розрахунком.</li><li><b>🔋 Батарея</b> — витрата на кілометр і скільки забере поточний маршрут.</li><li><b>🔀 Режими, 🛰 GPS, ⏱ канал, 🧭 швидкість і вітер, ⚠ події</b> — вмикай за потреби: галочка фарбує трек або ставить мітки.</li></ul>`],
+  ['🎯 Підігнати обладнання під політ',`<p>Обери в «⚙️ Обладнання» те, з чим летів, завантаж .bin цього польоту й натисни ${K('Підігнати')}. Чутливість зсунеться так, щоб розрахунок обривався там, де обірвався справжній зв'язок. Поруч видно, на скільки відсотків розрахунок збігся з польотом до і після.</p><p class="note">Потрібен політ, у якому зв'язок справді губився. Поправку скидає кнопка «Скинути» в розділі зв'язку.</p>`],
+  ['📊 Розширений розбір логу',`<p>Кнопка під галочками відкриває окрему сторінку з цим самим логом: висновки простими словами, карта з програванням польоту завжди на екрані, поруч графіки зв'язку, батареї, керування, моторів, вібрацій, GPS, EKF і вітру, події та параметри.</p><ul><li>Натисни на висновок — графіки й карта перейдуть до цього моменту.</li><li>На графіку: потягни мишкою, щоб наблизити, двічі натисни — увесь політ. На телефоні наближай двома пальцями.</li><li>Межі між картою, висновками й графіками можна тягнути мишкою; подвійне натискання повертає як було. «Згорнути» ховає висновки, щоб карта була більша.</li><li>«Свій графік» — будь-які поля логу. «Числа» — мінімум, середнє, максимум і CSV.</li></ul><p class="note">Лог нікуди не надсилається, усе рахує браузер.</p>`],
+  ['📦 Офлайн одним натиском',`<p>Побудуй маршрут удома з Wi-Fi і натисни «📦 Все для маршруту офлайн»: збережуться знімок, рельєф, забудова, ЛЕП, прогноз вітру й сам планувальник. У полі сайт відкриється без інтернету.</p>`]]},
+ {id:'faq',t:'Питання й поради',i:'Найчастіші проблеми.',c:[
+  ['Не працює GPS',`<p>Відкрий сайт hita4i.github.io/Planer/, а не файл. Дозволь місцезнаходження: значок ліворуч від адреси → «Дозволи» → «Місцезнаходження». Перевір, що геолокацію увімкнено в телефоні.</p>`],
+  ['Бачу стару версію',`<p>Закрий вкладку й відкрий сайт знову. Номер версії — у заголовку панелі.</p>`],
+  ['Зник збережений маршрут',`<p>Збереження прив'язані до адреси сторінки й браузера. На iPhone Safari стирає дані сайту, яким не користувались 7 днів, — додай сайт на екран «Додому». Важливе вивантажуй у файл.</p>`],
+  ['Розрахунок занадто оптимістичний',`<p>Постав реальнішу чутливість (−90), зменш очікування від патча назад, врахуй ліс біля щогли. Найкраще — «🎯 Підігнати обладнання під політ» у розділі «Лог польоту».</p>`],
+  ['Чи можна давати посилання іншим',`<p>Так, на Android і iPhone. У кожного свої збереження. Коли сайт оновлюється, усі отримують нову версію.</p>`]]}
+];
+$('chips').innerHTML=SEC.map(s=>`<a href="#${s.id}">${s.t}</a>`).join('');
+$('secs').innerHTML=SEC.map(s=>`<section class="band sec" id="${s.id}"><div class="wrap"><h2>${s.t}</h2><p class="intro">${s.i}</p><div class="cards">${s.c.map(c=>`<details class="c"><summary>${c[0]}</summary><div>${c[1]}</div></details>`).join('')}</div></div></section>`).join('');
+
+// ---------- search ----------
+const cards=[...document.querySelectorAll('details.c')];
+cards.forEach(d=>{d.dataset.txt=d.textContent.toLowerCase();d.querySelectorAll('div').forEach(x=>x.dataset.html=x.innerHTML);});
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hl=(el,q)=>{const div=el.querySelector('div');div.innerHTML=div.dataset.html;if(!q)return;
+  const w=document.createTreeWalker(div,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  const re=new RegExp(esc(q),'gi');nodes.forEach(n=>{if(!re.test(n.nodeValue))return;re.lastIndex=0;const s=document.createElement('span');s.innerHTML=n.nodeValue.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(new RegExp(esc(q).replace(/[&<>]/g,''),'gi'),m=>`<mark>${m}</mark>`);n.replaceWith(s);});};
+const run=()=>{const q=$('q').value.trim().toLowerCase();let any=0;
+  document.querySelectorAll('.sec').forEach(sec=>{let n=0;sec.querySelectorAll('details.c').forEach(d=>{const hit=!q||d.dataset.txt.includes(q);d.hidden=!hit;if(hit)n++;if(q&&hit)d.open=true;hl(d,q&&hit?q:'');});sec.hidden=!n;any+=n;});
+  $('empty').style.display=any?'none':'block';};
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,180);});
+let allOpen=false;$('openAll').onclick=()=>{allOpen=!allOpen;cards.forEach(d=>{if(!d.hidden)d.open=allOpen;});$('openAll').textContent=allOpen?'Згорнути все':'Розгорнути все';};
+const openHash=()=>{const h=location.hash.slice(1);if(h&&$(h)&&$(h).classList.contains('sec')){const f=$(h).querySelector('details.c');if(f)f.open=true;}};
+addEventListener('hashchange',openHash);openHash();
+}
+</script>
+</body>
+</html>
