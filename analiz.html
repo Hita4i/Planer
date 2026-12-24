@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розбір польоту</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0B1220;--panel:#111A2B;--deep:#0B1220;--line:#243248;--ink:#F2F5F8;--mute:#9DAABB;--acc:#38BDF8;--ok:#4ADE80;--warn:#FACC15;--bad:#F87171;--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer;background:#1B2840;border:1px solid var(--line);border-radius:9px;padding:7px 12px;min-height:38px;font-weight:600;font-size:14px}button:hover{border-color:#3b4d6b}
+button.main{background:var(--acc);color:#0B1220;border-color:var(--acc)}:focus-visible{outline:3px solid var(--warn);outline-offset:1px}
+select,input[type=search]{background:var(--deep);border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px;font-size:14px}
+.wrap{max-width:1560px;margin:0 auto;padding:0 18px 60px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:14px 0 12px}header h1{font-size:20px;line-height:1.2;margin:0}header .sub{color:var(--mute);font-size:13px;flex:1 1 240px}
+.drop{border:2px dashed #35496a;border-radius:16px;padding:56px 24px;text-align:center;margin:28px auto;max-width:680px}.drop.over{border-color:var(--acc);background:#10203a}.drop h2{margin:0 0 8px;font-size:22px}.drop p{color:var(--mute);margin:0 auto 18px;max-width:46ch}
+#bar{height:6px;border-radius:3px;background:var(--line);margin:18px auto 0;max-width:360px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
+.tiles{display:flex;gap:0;flex:0 1 auto}.tiles div{flex:none;padding:0 14px;border-left:1px solid var(--line)}.tiles span{display:block;font-size:12px;line-height:1.3;color:var(--mute);white-space:nowrap}.tiles b{font-size:17px;line-height:1.3;display:block;white-space:nowrap}.tiles small{display:none}
+.gr{background:none;touch-action:none;border-radius:4px;position:relative}.gr::after{content:"";position:absolute;background:var(--line);border-radius:2px}.gr:hover::after,.gr:focus-visible::after{background:var(--acc)}.gr.v{cursor:col-resize}.gr.v::after{width:4px;height:44px;left:calc(50% - 2px);top:calc(50% - 22px)}.gr.h{cursor:row-resize;height:12px;flex:none}.gr.h::after{height:4px;width:44px;top:4px;left:calc(50% - 22px)}
+.mapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0d1626}#map{height:100%;background:#0d1626}
+.mapui{position:absolute;z-index:900;left:10px;bottom:10px;right:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}.mapui>*{pointer-events:auto}.mapui select,.mapui button{background:rgba(11,18,32,.92)}#leg{font-size:12px;background:rgba(11,18,32,.88);border-radius:8px;padding:5px 9px;display:flex;gap:4px 10px;flex-wrap:wrap}#leg i,.k{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.find{border:1px solid var(--line);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;overflow:hidden}.x{padding:2px 9px;min-height:28px;font-size:13px}.find h2{font-size:15px;margin:0;padding:7px 8px 7px 14px;display:flex;justify-content:space-between;align-items:center}.find ol{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+.find li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:22px 1fr auto;gap:8px;width:100%;padding:8px 14px;border-top:1px solid var(--line);cursor:pointer}.find li button:hover{background:#16223a}.find li button:focus-visible{outline:3px solid var(--warn);outline-offset:-3px}.find b{display:block;font-size:14px;line-height:1.35}.find small{color:var(--mute);font-size:13px;line-height:1.4;display:block;margin-top:2px}.find .tm{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0B1220}.ic.bad{background:var(--bad)}.ic.warn{background:var(--warn)}.ic.ok{background:var(--ok)}.ic.info{background:var(--acc)}
+.time{display:flex;gap:8px;align-items:center;background:var(--bg)}.time .now{font-variant-numeric:tabular-nums;font-size:14px;line-height:1.35;flex:0 0 250px}.time .now b{font-size:16px;margin-right:4px}.time .rt{color:var(--mute);white-space:nowrap}#ov{flex:1 1 auto;width:100px;height:58px;display:block;touch-action:none;cursor:grab;border-radius:8px}
+.tabs{display:flex;gap:5px;flex-wrap:wrap}.tabs button{padding:5px 9px;min-height:32px;font-size:13.5px}.tabs button[aria-selected=true]{background:var(--ink);color:#0B1220;border-color:var(--ink)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px}
+.ch{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px 5px}.ch h3{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}.ch h3 em{font-style:normal;color:var(--mute);font-weight:400}.ch .lg{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px;color:var(--mute);min-height:20px;margin:0 0 2px}.ch .lg b{color:var(--ink);font-variant-numeric:tabular-nums;display:inline-block;min-width:3.4em}.ch canvas{width:100%;height:190px;display:block;touch-action:pan-y;cursor:crosshair}.ch p{font-size:13px;color:var(--mute);margin:2px 0}.ch .x{padding:0 8px;min-height:24px;font-size:12px;font-weight:500}.ch table{font-size:12px;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600;position:sticky;top:0;background:var(--panel)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}tr[data-t]{cursor:pointer}tr[data-t]:hover td{background:#16223a}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.tools input[type=search]{flex:1 1 220px}.tools label{display:flex;gap:7px;align-items:center;font-size:14px}
+.fields{display:grid;grid-template-columns:minmax(180px,250px) minmax(0,1fr);gap:12px;align-items:start}.tree{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:4px 0}.tree details{border-bottom:1px solid var(--line)}.tree summary{padding:7px 12px;cursor:pointer;font-weight:600;font-size:14px}.tree summary small{color:var(--mute);font-weight:400}.tree .f{display:flex;flex-wrap:wrap;gap:5px;padding:2px 12px 10px}.tree .f button{min-height:30px;padding:3px 9px;font-size:13px;font-weight:500}.tree .f button.on{background:var(--acc);color:#0B1220}
+.empty{color:var(--mute);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.pin{width:26px;height:26px;margin:-13px 0 0 -13px}.fc{position:absolute;transform:translate(-50%,-50%);font:700 11px/1 Inter,system-ui,sans-serif;background:rgba(11,18,32,.92);border:2px solid var(--bad);border-radius:10px;padding:3px 6px;color:var(--ink);white-space:nowrap}
+[hidden]{display:none!important}
+/* computer: one screen without page scrolling — the map, conclusions and time line never leave the view, only the right side scrolls */
+@media (min-width:1000px){body.on{height:100vh;height:100dvh;overflow:hidden}.on .wrap{max-width:none;height:100%;display:flex;flex-direction:column;padding:0 14px 8px}.on header{padding:8px 0;gap:6px 14px;flex:none;flex-wrap:nowrap}.on header h1{font-size:17px;white-space:nowrap}.on header .sub{flex:1 1 120px;font-size:12px;line-height:1.35;max-height:34px;overflow:hidden}.on header button{white-space:nowrap;min-height:34px;padding:5px 11px;font-size:13px}
+ #app{flex:1;min-height:0}.work{height:100%;display:grid;grid-template-columns:minmax(300px,var(--sp,44%)) 12px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;row-gap:8px}.left{display:flex;flex-direction:column;min-height:0}.mapbox{flex:1 1 0;min-height:120px}.find{flex:0 0 var(--fh,32%);min-height:44px}.find.min{flex:0 0 auto}.find.min ol{display:none}
+ .right{display:flex;flex-direction:column;min-height:0;gap:8px}#pane{flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable}.time{grid-column:1/-1;grid-row:2}.left{grid-area:1/1}.gr.v{grid-area:1/2}.right{grid-area:1/3}}
+@media (min-width:1000px) and (max-width:1480px){.tiles div{padding:0 9px}.tiles b{font-size:15px}.tiles span{font-size:11px}.on header .sub{display:none}.on header h1{overflow:hidden;text-overflow:ellipsis}.tiles{margin-right:auto}.tabs{gap:3px}.tabs button{padding:3px 7px;min-height:28px;font-size:12.5px}}
+@media (min-width:1000px) and (max-width:1150px){.on #bCopy{display:none}}
+/* phone: the map and the time line stick to the top, everything else scrolls under them */
+@media (max-width:999px){.wrap{padding:0 12px 40px}header{padding:10px 0}header h1{font-size:18px}.tiles{flex:1 1 100%;overflow-x:auto;scrollbar-width:none;order:9}.tiles div:first-child{border:0;padding-left:0}
+ .work{display:block}.left{position:sticky;top:0;z-index:960;background:var(--bg);padding-top:6px}.mapbox{height:33vh;height:33svh}.gr,#fTog{display:none}.left .find{display:none}.time{position:sticky;top:calc(33svh + 6px);z-index:950;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--line);margin-bottom:8px;gap:6px}.time .now{flex:1 1 120px;font-size:12.5px;line-height:1.3}.time .rt select{padding:5px 4px;min-height:34px}#ov{order:9;flex:1 1 100%;height:46px}#zIn,#zOut{display:none}.time button{padding:5px 10px;min-height:34px}.right{display:contents}
+ .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 8px}.tabs button{flex:none}.fields{grid-template-columns:minmax(0,1fr)}.tree{max-height:260px;overflow:auto}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="wrap">
+<header><h1 id="ttl">Розбір польоту</h1><div class="sub" id="sub"></div><div class="tiles" id="tiles" hidden></div><button id="bCopy" hidden>Копіювати висновки</button><button id="bOpen" hidden>Інший лог</button><input id="file" type="file" accept=".bin,.BIN" hidden></header>
+<main id="start"><div class="drop" id="drop"><h2>Відкрий лог ArduPilot (.bin)</h2><p id="sMsg">Перетягни файл сюди або обери його. Файл нікуди не надсилається: усе рахується в цьому браузері.</p><button class="main" id="bPick">Обрати файл</button><div id="bar" hidden><i></i></div></div></main>
+<main id="app" hidden>
+ <div class="work" id="work">
+  <div class="left" id="left"><div class="mapbox"><div id="map"></div><div class="mapui"><select id="mCol" aria-label="Колір треку"></select><span id="leg"></span></div></div>
+   <div class="gr h" id="gH" role="separator" aria-label="Межа карти й висновків" tabindex="0"></div>
+   <section class="find" id="fBox"><h2>Висновки <button class="x" id="fTog" type="button" aria-expanded="true">Згорнути</button></h2><ol id="find"></ol></section></div>
+  <div class="time"><button id="play" aria-label="Відтворити політ">▶</button><label class="rt">× <select id="rate" aria-label="Швидкість відтворення"><option>1</option><option>5</option><option selected>20</option><option>60</option></select></label><div class="now" id="now"></div><canvas id="ov" tabindex="0" aria-label="Шкала часу польоту: стрілки рухають курсор"></canvas><button id="zAir">Увесь політ</button><button id="zIn" aria-label="Наблизити">＋</button><button id="zOut" aria-label="Віддалити">−</button></div>
+  <div class="gr v" id="gV" role="separator" aria-label="Межа карти й графіків" tabindex="0"></div>
+  <div class="right"><div class="tabs" id="tabs" role="tablist"></div><div id="pane"></div></div>
+ </div>
+</main></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>/* FLOG — розбір логів ArduPilot DataFlash (.bin). Спільний для планувальника й сторінки analiz.html. Без залежностей. */
+const FLOG=(()=>{
+const SZ={b:1,B:1,h:2,H:2,i:4,I:4,f:4,d:8,n:4,N:16,Z:64,c:2,C:2,e:4,E:4,L:4,M:1,q:8,Q:8,a:64,g:2};
+const G9=9.80665,rad=Math.PI/180;
+const hav=(a,b)=>{const p=(b[0]-a[0])*rad/2,q=(b[1]-a[1])*rad/2,h=Math.sin(p)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(q)**2;return 12742000*Math.asin(Math.min(1,Math.sqrt(h)));};
+const med=a=>{const b=Array.from(a).filter(Number.isFinite).sort((x,y)=>x-y);return b.length?b[b.length>>1]:NaN;};
+// index of the last t[i] <= x
+const lb=(t,x)=>{let a=0,b=t.length-1;if(b<0||x<t[0])return -1;while(a<b){const m=(a+b+1)>>1;if(t[m]<=x)a=m;else b=m-1;}return a;};
+const at=(s,x,max)=>{if(!s||!s.t.length)return null;const i=lb(s.t,x);if(i<0)return s.t[0]-x<=(max||5)?s.v[0]:null;if(i===s.t.length-1)return x-s.t[i]<=(max||5)?s.v[i]:null;
+  const d=s.t[i+1]-s.t[i];if(d>(max||5))return x-s.t[i]<=(max||5)?s.v[i]:null;return s.v[i]+(s.v[i+1]-s.v[i])*(d?(x-s.t[i])/d:0);};
+const step=(s,x)=>{const i=lb(s.t,x);return i<0?null:s.v[i];};
+
+// One pass over the file: only the offsets of the messages are kept, columns are decoded when asked for
+async function open(buf,prog){const b=new Uint8Array(buf),dv=new DataView(buf),td=new TextDecoder('utf-8'),N=b.length;
+  const F=new Array(256).fill(null);F[128]={id:128,name:'FMT',len:89,fmt:'BBnNZ',cols:['Type','Length','Name','Format','Columns'],n:0,off:new Uint32Array(256)};
+  const str=(o,n)=>{let e=o;while(e<o+n&&b[e])e++;return td.decode(b.subarray(o,e));};
+  let i=0,bad=0,next=8e6;
+  while(i+3<=N){if(b[i]!==0xA3||b[i+1]!==0x95){i++;bad++;continue;}const f=F[b[i+2]];if(!f||i+f.len>N){i++;bad++;continue;}
+    if(f.n===f.off.length){const q=new Uint32Array(f.n*2);q.set(f.off);f.off=q;}f.off[f.n++]=i+3;
+    if(f.id===128){const o=i+3,T=b[o];if(T!==128)F[T]={id:T,len:b[o+1],name:str(o+2,4),fmt:str(o+6,16),cols:str(o+22,64).split(','),n:F[T]?F[T].n:0,off:F[T]?F[T].off:new Uint32Array(64)};}
+    i+=f.len;if(i>next){next=i+8e6;if(prog)prog(i/N);await new Promise(r=>setTimeout(r,0));}}
+  const by={};for(const f of F)if(f&&f.n&&f.len>3){let p=0;f.pos=[];for(const c of f.fmt){f.pos.push(p);p+=SZ[c]||0;}by[f.name]=f;}
+  if(!Object.keys(by).some(k=>k!=='FMT'))throw new Error('це не схоже на лог ArduPilot (.bin)');
+  const num=(c,p)=>{switch(c){case'b':return dv.getInt8(p);case'B':case'M':return b[p];case'h':return dv.getInt16(p,true);case'H':return dv.getUint16(p,true);case'i':return dv.getInt32(p,true);case'I':return dv.getUint32(p,true);
+    case'f':return dv.getFloat32(p,true);case'd':return dv.getFloat64(p,true);case'c':return dv.getInt16(p,true)/100;case'C':return dv.getUint16(p,true)/100;case'e':return dv.getInt32(p,true)/100;case'E':return dv.getUint32(p,true)/100;
+    case'L':return dv.getInt32(p,true)/1e7;case'q':return Number(dv.getBigInt64(p,true));case'Q':return Number(dv.getBigUint64(p,true));}return NaN;};
+  const isTxt=c=>c==='n'||c==='N'||c==='Z';
+  const L={size:N,bad,by,has:(m,c)=>!!by[m]&&(!c||by[m].cols.includes(c)),cache:new Map()};
+  L.raw=(m,c)=>{const key=m+'.'+c;if(L.cache.has(key))return L.cache.get(key);const f=by[m];if(!f)return null;const k=f.cols.indexOf(c);if(k<0)return null;const ch=f.fmt[k];let out;
+    if(isTxt(ch)){out=[];for(let i=0;i<f.n;i++)out.push(str(f.off[i]+f.pos[k],SZ[ch]));}
+    else{out=new Float64Array(f.n);const p=f.pos[k];for(let i=0;i<f.n;i++)out[i]=num(ch,f.off[i]+p);}
+    L.cache.set(key,out);return out;};
+  // units and the instance column come from FMTU/UNIT
+  const units={};if(by.UNIT){const id=L.raw('UNIT','Id'),lb2=L.raw('UNIT','Label');for(let i=0;i<id.length;i++)units[String.fromCharCode(id[i])]=lb2[i];}
+  L.unit={};L.inst={};if(by.FMTU){const T=L.raw('FMTU','FmtType'),U=L.raw('FMTU','UnitIds');for(let i=0;i<T.length;i++){const f=F[T[i]];if(!f)continue;const u={};f.cols.forEach((c,k)=>{const q=U[i][k];if(q==='#')L.inst[f.name]=c;else if(q&&q!=='-'&&units[q])u[c]=units[q];});L.unit[f.name]=u;}}
+  for(const m in by)if(!L.inst[m]){const c=by[m].cols[1];if(['I','Inst','Instance','IMU','C','chan'].includes(c)&&by[m].cols.length>2)L.inst[m]=c;}
+  if(by.MAV&&by.MAV.cols.includes('chan'))L.inst.MAV='chan';if(by.VIBE&&by.VIBE.cols.includes('IMU'))L.inst.VIBE='IMU';
+  // t0: the first time stamp in the log
+  let t0=Infinity,t1=0;for(const m in by){const f=by[m],k=f.cols.indexOf('TimeUS');if(k<0||m==='UNIT'||m==='MULT'||m==='FMTU')continue;const p=f.pos[k];t0=Math.min(t0,num(f.fmt[k],f.off[0]+p));if(m==='GPS'||m==='ATT'||m==='BARO')t1=Math.max(t1,num(f.fmt[k],f.off[f.n-1]+p));}
+  L.t0=t0/1e6;L.T=Math.max(1,(t1-t0)/1e6);
+  L.time=m=>{const key=m+'.#t';if(L.cache.has(key))return L.cache.get(key);const r=L.raw(m,'TimeUS');if(!r)return null;const o=new Float64Array(r.length);for(let i=0;i<r.length;i++)o[i]=r[i]/1e6-L.t0;L.cache.set(key,o);return o;};
+  L.insts=m=>{const c=L.inst[m];if(!c||typeof L.raw(m,c)[0]==='string')return[];return[...new Set(L.raw(m,c))].sort((a,b)=>a-b);};
+  // {t,v} of one field, for one instance when the message has several
+  L.s=(m,c,inst)=>{const key=m+'.'+c+'#'+inst;if(L.cache.has(key))return L.cache.get(key);const v=L.raw(m,c),t=L.time(m);if(!v||!t||Array.isArray(v))return null;let r;
+    const ic=L.inst[m];if(ic&&inst!=null){const I=L.raw(m,ic);let n=0;for(let i=0;i<I.length;i++)if(I[i]===inst)n++;if(!n)return null;const a=new Float64Array(n),q=new Float64Array(n);n=0;for(let i=0;i<I.length;i++)if(I[i]===inst){a[n]=t[i];q[n++]=v[i];}r={t:a,v:q};}else r={t,v};
+    r.unit=(L.unit[m]||{})[c]||'';L.cache.set(key,r);return r;};
+  L.param={};L.paramDef={};if(by.PARM){const n=L.raw('PARM','Name'),v=L.raw('PARM','Value'),d=L.raw('PARM','Default');for(let i=0;i<n.length;i++){L.param[n[i]]=v[i];if(d&&Number.isFinite(d[i]))L.paramDef[n[i]]=d[i];}}
+  return L;}
+
+const MODES={copter:{0:'Stabilize',1:'Acro',2:'AltHold',3:'Auto',4:'Guided',5:'Loiter',6:'RTL',7:'Circle',9:'Land',11:'Drift',13:'Sport',14:'Flip',15:'AutoTune',16:'PosHold',17:'Brake',18:'Throw',19:'Avoid_ADSB',20:'Guided_NoGPS',21:'Smart_RTL',22:'FlowHold',23:'Follow',24:'ZigZag',25:'SystemID',26:'Autorotate',27:'Auto RTL',28:'Turtle'},
+  plane:{0:'Manual',1:'Circle',2:'Stabilize',3:'Training',4:'Acro',5:'FBWA',6:'FBWB',7:'Cruise',8:'AutoTune',10:'Auto',11:'RTL',12:'Loiter',13:'Takeoff',14:'Avoid_ADSB',15:'Guided',17:'QStabilize',18:'QHover',19:'QLoiter',20:'QLand',21:'QRTL',22:'QAutoTune',23:'QAcro',24:'Thermal',25:'Loiter to QLand'},
+  rover:{0:'Manual',1:'Acro',3:'Steering',4:'Hold',5:'Loiter',6:'Follow',7:'Simple',10:'Auto',11:'RTL',12:'Smart_RTL',15:'Guided'}};
+const RSN={0:'невідомо',1:'пілот (пульт)',2:'команда з наземної станції',3:'втрата радіозв\'язку',4:'батарея',5:'втрата наземної станції',6:'збій EKF',7:'збій GPS',8:'кінець місії',9:'газ у режимі посадки',10:'вихід за огорожу',11:'немає даних рельєфу',12:'кінець гальмування',14:'уникнення',15:'після уникнення',17:'аварійна зупинка',19:'падіння',26:'скрипт'};
+const ERRN={2:'радіо',3:'компас',5:'failsafe: радіо',6:'failsafe: батарея',8:'failsafe: наземна станція',9:'огорожа',10:'режим польоту не ввімкнувся',11:'GPS',12:'детектор падіння',14:'AutoTune',15:'парашут',16:'EKF (розбіжність)',17:'failsafe: EKF',18:'барометр',19:'процесор',21:'рельєф',22:'навігація',23:'failsafe: рельєф',24:'зміна основного EKF',25:'втрата тяги',26:'failsafe: датчики',28:'введення пілота',29:'failsafe: вібрація',30:'внутрішня помилка',31:'dead reckoning'};
+const EVN={10:'двигуни ввімкнено (arm)',11:'двигуни вимкнено (disarm)',15:'автозведення',17:'схоже, що сів',18:'посадка завершена',19:'GPS втрачено',25:'встановлено дім',28:'відрив від землі',54:'аварійна зупинка моторів',55:'аварійну зупинку знято',56:'блокування моторів',57:'моторам дозволено роботу'};
+// motor spin directions of the X frames (ArduPilot order): 1 — clockwise, -1 — counter-clockwise
+const SPIN={'QUAD/X':[-1,-1,1,1],'HEXA/X':[1,-1,1,-1,-1,1],'OCTA/X':[1,1,-1,-1,-1,-1,1,1]};
+const merge=(iv,gap)=>{iv.sort((a,b)=>a[0]-b[0]);const o=[];for(const q of iv){const l=o[o.length-1];if(l&&q[0]-l[1]<=gap)l[1]=Math.max(l[1],q[1]);else o.push(q.slice());}return o;};
+const ivWhere=(s,bad,minLen,gap)=>{if(!s)return[];const o=[];let a=null;for(let i=0;i<s.t.length;i++){const x=bad(s.v[i]);if(x&&a==null)a=s.t[i];if(!x&&a!=null){o.push([a,s.t[i]]);a=null;}}if(a!=null)o.push([a,s.t[s.t.length-1]]);return merge(o,gap||0).filter(q=>q[1]-q[0]>=(minLen||0));};
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];if(Math.abs(A[i][i])<1e-9)return null;
+  for(let r=0;r<n;r++){if(r===i)continue;const k=A[r][i]/A[i][i];if(!k)continue;for(let c=i;c<n;c++)A[r][c]-=k*A[i][c];b[r]-=k*b[i];}}return b.map((v,i)=>v/A[i][i]);}
+
+/* Wind of a multicopter from its lean: in steady flight the lean balances the drag, so air speed = f(lean).
+   Ground velocity = a·L + b·L·|L| + wind; a, b are common for the flight, the wind is constant within a window. */
+function wind(L,D){if(D.kind!=='copter'||!L.has('ATT','Yaw')||!D.vn||D.t1-D.t0<240)return null;const dt=2,R=L.s('ATT','Roll'),P=L.s('ATT','Pitch'),Y=L.raw('ATT','Yaw'),tA=R.t,n=Math.floor((D.t1-D.t0-40)/dt);if(n<60)return null;
+  const an=new Float64Array(n),ae=new Float64Array(n),vn=new Float64Array(n),ve=new Float64Array(n),hw=3;let k0=0;
+  for(let i=0;i<n;i++){const t=D.t0+20+i*dt;let sn=0,se=0,c=0;while(k0<tA.length&&tA[k0]<t-hw)k0++;for(let k=k0;k<tA.length&&tA[k]<=t+hw;k++){const p=P.v[k]*rad,r=R.v[k]*rad,y=Y[k]*rad;if(Math.abs(p)>1||Math.abs(r)>1)continue;const f=-G9*Math.tan(p),q=G9*Math.tan(r)/Math.cos(p);sn+=f*Math.cos(y)-q*Math.sin(y);se+=f*Math.sin(y)+q*Math.cos(y);c++;}
+    if(!c)return null;an[i]=sn/c;ae[i]=se/c;let a=0,b=0,m=0;for(let k=-3;k<=3;k++){const x=at(D.vn,t+k,5),z=at(D.ve,t+k,5);if(x!=null){a+=x;b+=z;m++;}}if(!m)return null;vn[i]=a/m;ve[i]=b/m;}
+  for(let i=n-2;i>0;i--){an[i]-=(vn[i+1]-vn[i-1])/(2*dt);ae[i]-=(ve[i+1]-ve[i-1])/(2*dt);}
+  const W=Math.max(1,Math.round(n*dt/300)),per=n/W,M=2+2*W,A=Array.from({length:M},()=>new Float64Array(M)),B=new Float64Array(M);
+  const add=(idx,val,y,w=1)=>{for(let i=0;i<idx.length;i++){B[idx[i]]+=w*val[i]*y;for(let j=0;j<idx.length;j++)A[idx[i]][idx[j]]+=w*val[i]*val[j];}};
+  const wi=i=>Math.min(W-1,Math.floor(i/per));
+  for(let i=1;i<n-1;i++){const l=Math.hypot(an[i],ae[i]),w=wi(i);add([0,1,2+2*w],[an[i],an[i]*l,1],vn[i]);add([0,1,3+2*w],[ae[i],ae[i]*l,1],ve[i]);}
+  for(let w=1;w<W;w++)for(const c of[0,1])add([2+2*w+c,2*w+c],[1,-1],0,9);
+  const Ac=A.map(r=>Array.from(r)),x=solve(A.map(r=>Array.from(r)),Array.from(B));if(!x)return null;
+  let e=0;for(let i=1;i<n-1;i++){const l=Math.hypot(an[i],ae[i]),w=wi(i);e+=(vn[i]-x[0]*an[i]-x[1]*an[i]*l-x[2+2*w])**2+(ve[i]-x[0]*ae[i]-x[1]*ae[i]*l-x[3+2*w])**2;}
+  const rms=Math.sqrt(e/(2*n)),out=[];
+  for(let w=0;w<W;w++){const u=new Array(M).fill(0);u[2+2*w]=1;const cv=solve(Ac.map(r=>r.slice()),u),se=cv?rms*Math.sqrt(Math.max(0,cv[2+2*w])*10):99,N=x[2+2*w],E=x[3+2*w];
+    out.push({t:D.t0+20+(w+.5)*per*dt,a:D.t0+20+w*per*dt,b:D.t0+20+(w+1)*per*dt,n:N,e:E,spd:Math.hypot(N,E),from:(Math.atan2(-E,-N)/rad+360)%360,se});}
+  // a lean/speed relation that makes no physical sense means the flight does not let us separate wind from drag
+  if(!(x[0]>1&&x[0]<40)||rms>3||med(out.map(o=>o.se))>3)return null;return{rms,win:out};}
+
+function analyze(L){const D={warn:[]},by=L.by,P=L.param,msgs=by.MSG?L.raw('MSG','Message'):[],mt=by.MSG?L.time('MSG'):[];
+  D.fw=msgs.find(m=>/^Ardu|^APM|Rover|Plane V|Copter V/.test(m))||(by.VER?L.raw('VER','FWS')[0]:'');D.kind=/plane/i.test(D.fw)?'plane':/rover|boat/i.test(D.fw)?'rover':'copter';
+  D.board=msgs.find((m,i)=>/^(Pixhawk|Cube|Matek|Kakute|Speedy|Holybro|fmu|CUAV|mRo|H7|F4|[A-Za-z0-9]+ [0-9A-F]{8} [0-9A-F]{8} [0-9A-F]{8})/.test(m)&&i<60)||'';D.frame=(msgs.find(m=>/^Frame: /.test(m))||'').slice(7);
+  // track
+  const gi=L.insts('GPS')[0],g=c=>L.s('GPS',c,gi);const st=g('Status'),la=g('Lat'),lo=g('Lng');if(!la)throw new Error('у лозі немає GPS');
+  const al=g('Alt'),sp=g('Spd'),cr=g('GCrs'),idx=[];for(let i=0;i<la.t.length;i++)if((!st||st.v[i]>=3)&&la.v[i]&&lo.v[i])idx.push(i);if(idx.length<2)throw new Error('GPS не мав 3D-позиції');
+  const pick=s=>s?{t:Float64Array.from(idx,i=>s.t[i]),v:Float64Array.from(idx,i=>s.v[i])}:null;
+  D.lat=pick(la);D.lng=pick(lo);D.alt=pick(al);D.spd=pick(sp);D.crs=pick(cr);const t=D.lat.t,n=t.length;D.t=t;D.home=[D.lat.v[0],D.lng.v[0]];
+  if(sp&&cr){D.vn={t,v:D.spd.v.map((v,i)=>v*Math.cos(D.crs.v[i]*rad))};D.ve={t,v:D.spd.v.map((v,i)=>v*Math.sin(D.crs.v[i]*rad))};}
+  D.dist={t,v:Float64Array.from(t,(_,i)=>hav(D.home,[D.lat.v[i],D.lng.v[i]]))};
+  D.path={t,v:new Float64Array(n)};let last=0;for(let i=1;i<n;i++){const d=hav([D.lat.v[last],D.lng.v[last]],[D.lat.v[i],D.lng.v[i]]);if(d>3){D.path.v[i]=D.path.v[i-1]+d;last=i;}else D.path.v[i]=D.path.v[i-1];}
+  const a0=med(Array.from(D.alt.v.slice(0,20)));D.h0=a0;D.rel=L.s('POS','RelHomeAlt')||L.s('CTUN','Alt')||{t,v:D.alt.v.map(v=>v-a0)};D.rel.unit='m';
+  // airborne interval
+  let i0=0,i1=n-1;const rl=i=>at(D.rel,t[i],5)||0;while(i0<n-1&&rl(i0)<3&&(!D.spd||D.spd.v[i0]<4))i0++;while(i1>i0&&(!D.spd||D.spd.v[i1]<1)&&Math.abs(rl(i1)-rl(n-1))<2)i1--;
+  if(i0>=n-2){i0=0;i1=n-1;}D.t0=t[i0];D.t1=t[i1];
+  if(by.GPS.cols.includes('GMS')){const ms=g('GMS'),wk=g('GWk'),k=idx[0];if(wk&&wk.v[k]>1000)D.date=new Date(Date.UTC(1980,0,6)+wk.v[k]*6048e5+ms.v[k]-18000-la.t[k]*1000);}
+  // modes
+  D.modes=[];if(by.MODE){const m=L.raw('MODE','ModeNum')||L.raw('MODE','Mode'),r=L.raw('MODE','Rsn'),T=L.time('MODE');for(let i=0;i<m.length;i++){const l=D.modes[D.modes.length-1];if(l&&l.m===m[i])continue;if(l)l.b=T[i];D.modes.push({m:m[i],name:MODES[D.kind][m[i]]||'Режим '+m[i],a:Math.max(0,T[i]),b:L.T,r:r?r[i]:null,why:r?(RSN[r[i]]||'код '+r[i]):''});}}
+  D.modeAt=x=>{let q=null;for(const m of D.modes)if(m.a<=x)q=m;return q;};
+  // control link: radio failsafes and the counter of received packets of the channel that goes silent with them
+  const fs=[],bat=[];if(by.ERR){const s=L.raw('ERR','Subsys'),c=L.raw('ERR','ECode'),T=L.time('ERR');let a=null;for(let i=0;i<s.length;i++){if(s[i]===5){if(c[i]){if(a==null)a=T[i];}else if(a!=null){fs.push([a,T[i]]);a=null;}}}if(a!=null)fs.push([a,L.T]);}
+  D.fs=fs;const inFs=x=>fs.some(q=>x>=q[0]&&x<=q[1]);
+  if(L.has('MAV','rxp')){let best=null;for(const ch of L.insts('MAV')){const s=L.s('MAV','rxp',ch),v=new Float64Array(s.t.length-1),T=new Float64Array(v.length);for(let i=1;i<s.t.length;i++){v[i-1]=((s.v[i]-s.v[i-1]+65536)%65536)/Math.max(.2,s.t[i]-s.t[i-1]);T[i-1]=s.t[i];}
+      const ok=[],no=[];for(let i=0;i<v.length;i++)(inFs(T[i])?no:ok).push(v[i]);const m=med(ok);if(!(m>=2))continue;const longFs=fs.reduce((q,x)=>q+x[1]-x[0],0)>5,sc=longFs?1-Math.min(1,(no.reduce((a,b)=>a+b,0)/Math.max(1,no.length))/m):v.filter(q=>q===0).length/v.length;
+      if((longFs?sc>.5:sc>.005&&sc<.9)&&(!best||sc>best.sc))best={ch,sc,med:m,s:{t:T,v,unit:'пакетів/с'}};}
+    if(best){D.pkt=best.s;D.pktMed=best.med;D.pktCh=best.ch;}}
+  const lost=fs.map(q=>q.slice());if(D.pkt)for(const q of ivWhere(D.pkt,v=>v===0,2))lost.push([q[0]-1,q[1]-1]);
+  D.loss=merge(lost,10).filter(q=>q[1]>D.t0-1&&q[0]<D.t1).map(q=>{const a=Math.max(0,q[0]),b=Math.min(q[1],D.t1);return{a,b,open:q[1]>=D.t1,fs:fs.some(f=>f[0]<=b+1&&f[1]>=a),da:at(D.dist,a),db:at(D.dist,b),ha:at(D.rel,a),hb:at(D.rel,b),ll:[at(D.lat,a),at(D.lng,a)]};});
+  D.lostAt=x=>D.loss.some(q=>x>=q.a&&x<=q.b);
+  if(L.has('TSYN','RTT')){const s=L.s('TSYN','RTT');D.rtt={t:s.t,v:s.v.map(v=>v/1000),unit:'мс'};}
+  // battery
+  const bi=L.insts('BAT')[0];D.volt=L.s('BAT','Volt',bi);D.curr=L.s('BAT','Curr',bi);D.mah=L.s('BAT','CurrTot',bi);D.wh=L.s('BAT','EnrgTot',bi);
+  if(D.volt){const v0=Math.max(...D.volt.v.slice(0,Math.min(200,D.volt.v.length)));D.cells=v0>5?Math.ceil(v0/4.25-.02):0;let mn=1e9,mt2=0;for(let i=0;i<D.volt.t.length;i++)if(D.volt.t[i]>=D.t0&&D.volt.t[i]<=D.t1&&D.volt.v[i]<mn){mn=D.volt.v[i];mt2=D.volt.t[i];}D.vMin=mn;D.vMinT=mt2;D.v0=v0;}
+  const tot=s=>s?at(s,D.t1,30)-at(s,D.t0,30):null;D.useWh=tot(D.wh);D.useAh=D.mah?tot(D.mah)/1000:null;D.pathKm=(at(D.path,D.t1,30)-at(D.path,D.t0,30))/1000;D.farT=t[D.dist.v.indexOf(Math.max(...D.dist.v))];D.far=Math.max(...D.dist.v);
+  if(D.wh&&D.pathKm>.5){D.whkm=D.useWh/D.pathKm;const w=60,T=[],V=[];for(let x=D.t0+w/2;x<D.t1-w/2;x+=10){const d=(at(D.path,x+w/2,30)-at(D.path,x-w/2,30))/1000,e=at(D.wh,x+w/2,30)-at(D.wh,x-w/2,30);if(d>.15){T.push(x);V.push(e/d);}}D.whkmS={t:Float64Array.from(T),v:Float64Array.from(V),unit:'Вт·год/км'};}
+  const cells=D.cells;
+  D.batEv=[];for(let i=0;i<msgs.length;i++){const m=msgs[i];if(/^Battery \d+ is (low|critical)/i.test(m)){const c=/critical/i.test(m);if(!D.batEv.some(e=>e.crit===c))D.batEv.push({t:mt[i],crit:c,v:at(D.volt,mt[i]),ah:D.mah?at(D.mah,mt[i])/1000:null});}}
+  if(!D.batEv.length&&by.ERR){const s=L.raw('ERR','Subsys'),c=L.raw('ERR','ECode'),T=L.time('ERR');for(let i=0;i<s.length;i++)if(s[i]===6&&c[i]){D.batEv.push({t:T[i],crit:false,v:at(D.volt,T[i]),ah:D.mah?at(D.mah,T[i])/1000:null});break;}}
+  // GPS quality and jamming
+  D.sats=g('NSats');D.hdop=g('HDop');D.hacc=L.s('GPA','HAcc',L.insts('GPA')[0]);const ub=L.insts('UBX1')[0];D.jam=L.s('UBX1','jamInd',ub);D.agc=L.s('UBX1','agcCnt',ub);
+  D.gpsBad=merge([...ivWhere(st,v=>v<3,1),...ivWhere(D.sats,v=>v<8,2),...ivWhere(D.hdop,v=>v>2,2),...ivWhere(D.jam,v=>v>100,2)],10).filter(q=>q[1]>D.t0&&q[0]<D.t1);
+  // motors
+  D.motors=[];for(let ch=1;ch<=32;ch++){const f=P['SERVO'+ch+'_FUNCTION'];const mo=f>=33&&f<=40?f-32:f>=82&&f<=85?f-73:0;if(!mo)continue;const [m,c]=ch<=14?['RCOU','C'+ch]:['RCO2','C'+ch];const s=L.s(m,c);if(!s)continue;
+    let q=0,k=0,sat=0;const mx=P.MOT_PWM_MAX||2000,mn=P.MOT_PWM_MIN||1000,hi=mn+(mx-mn)*.97;for(let i=0;i<s.t.length;i++)if(s.t[i]>D.t0+5&&s.t[i]<D.t1-5&&s.v[i]>900){q+=s.v[i];k++;if(s.v[i]>=hi)sat++;}if(k)D.motors.push({mo,ch,s,avg:q/k,pct:(q/k-mn)/(mx-mn)*100,sat:sat/k});}
+  D.motors.sort((a,b)=>a.mo-b.mo);
+  const sq=SPIN[D.frame];if(sq&&sq.length===D.motors.length){const a=k=>{const q=D.motors.filter((_,i)=>sq[i]===k).map(m=>m.avg);return q.reduce((x,y)=>x+y,0)/q.length;};D.yawBias={cw:a(1),ccw:a(-1)};}
+  // vibration
+  D.vib=[];if(L.has('VIBE','VibeX'))for(const k of L.insts('VIBE')){const q={k};for(const c of 'XYZ'){const s=q[c]=L.s('VIBE','Vibe'+c,k);let mx=0,mT=0,S=0,m=0;for(let i=0;i<s.t.length;i++)if(s.t[i]>D.t0+5&&s.t[i]<D.t1-10){if(s.v[i]>mx){mx=s.v[i];mT=s.t[i];}S+=s.v[i];m++;}q['m'+c]=mx;q['t'+c]=mT;q['a'+c]=m?S/m:0;}q.clip=L.s('VIBE','Clip',k);q.dClip=q.clip?(at(q.clip,D.t1-10,10)||0)-(at(q.clip,D.t0+5,10)||0):0;D.vib.push(q);}
+  const ek=by.XKF4?'XKF4':by.NKF4?'NKF4':null;D.ekf=[];if(ek)for(const[c,nm]of[['SV','швидкість'],['SP','позиція'],['SH','висота'],['SM','компас']]){const s=L.s(ek,c,L.insts(ek)[0]);if(s){let mx=0,mT=0;for(let i=0;i<s.t.length;i++)if(s.t[i]>D.t0&&s.t[i]<D.t1&&s.v[i]>mx){mx=s.v[i];mT=s.t[i];}D.ekf.push({c,nm,s,mx,mT});}}
+  try{D.wind=wind(L,D);}catch(e){D.wind=null;}
+  if(D.wind){const f=k=>({t:Float64Array.from(D.wind.win,w=>w.t),v:Float64Array.from(D.wind.win,w=>w[k])});D.windS=f('spd');D.windD=f('from');}
+  // events: identical messages in a row are collapsed
+  const ev=[];for(let i=0;i<msgs.length;i++)ev.push({t:mt[i],k:'msg',s:msgs[i]});for(const m of D.modes)ev.push({t:m.a,k:'mode',s:'Режим '+m.name+(m.why?' — '+m.why:'')});
+  if(by.ERR){const s=L.raw('ERR','Subsys'),c=L.raw('ERR','ECode'),T=L.time('ERR');for(let i=0;i<s.length;i++)ev.push({t:T[i],k:'err',s:(ERRN[s[i]]||'підсистема '+s[i])+(c[i]?` (код ${c[i]})`:' — минулося'),ok:!c[i]});}
+  if(by.EV){const s=L.raw('EV','Id'),T=L.time('EV');for(let i=0;i<s.length;i++)ev.push({t:T[i],k:'ev',s:EVN[s[i]]||'подія '+s[i]});}
+  ev.sort((a,b)=>a.t-b.t);D.ev=ev;return D;}
+// events worth reading: boot messages, service chatter repeated many times and doubles of the same failsafe are left out
+function short(D){const c={},key=s=>s.replace(/\d+/g,'#'),imp=/failsafe|battery|ekf|gps|error|fail|crash|батаре|режим [A-Z]/i;D.ev.forEach(v=>{const k=key(v.s);c[k]=(c[k]||0)+1;});const o=[];
+  for(const v of D.ev){if(v.t<D.t0-1||/^PreArm/.test(v.s)||(v.k==='err'&&(v.ok||/^(радіо|failsafe)/.test(v.s))&&D.ev.some(q=>q.k==='msg'&&/failsafe/i.test(q.s)&&Math.abs(q.t-v.t)<1))||(v.k==='msg'&&(/Cleared$/.test(v.s)||(!imp.test(v.s)&&c[key(v.s)]>12))))continue;
+    const l=o[o.length-1];if(l&&l.s===v.s&&v.t-l.t<60){l.n++;continue;}o.push({t:v.t,s:v.s,k:v.k,n:1});}return o;}
+return{open,analyze,short,at,step,lb,hav,med,merge,ivWhere,MODES,RSN,ERRN,EVN};
+})();
+if(typeof module!=='undefined'&&typeof window==='undefined')module.exports=FLOG;
+</script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),CS=getComputedStyle(document.documentElement),C=[1,2,3,4,5,6,7,8].map(i=>CS.getPropertyValue('--c'+i).trim());
+const BLUE=['#1757AC','#2370CD','#338CED','#6AABF1','#9DC8F7','#CCE3FD'];
+const el=(t,a,...k)=>{const e=document.createElement(t);for(const q in a||{})q==='text'?e.textContent=a[q]:q.startsWith('on')?e[q]=a[q]:q==='style'?e.style.cssText=a[q]:e.setAttribute(q,a[q]);k.flat().forEach(c=>c!=null&&e.append(c));return e;};
+const num=(v,k)=>v==null||!isFinite(v)?'—':(k==null?(Math.abs(v)>=100?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2)):v.toFixed(k)).replace('.',',').replace('-','−');
+const hm=t=>{const s=t<0?'−':'';t=Math.abs(Math.round(t));return s+Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+const dur=t=>t<60?Math.round(t)+' с':Math.floor(t/60)+' хв '+String(Math.round(t%60)).padStart(2,'0')+' с';
+let FIT=null,L0=null,D=null,NAME='',PRED=null,VW={a:0,b:1},CUR=0,charts=[],TAB='main',FND=[],map=null,mk=null,trk=null,playing=0;
+const PH=matchMedia('(max-width:999px)');
+const at=FLOG.at,S=(v,label,c,o)=>v&&v.t.length?Object.assign({t:v.t,v:v.v,label,c:C[c]},o):null;
+
+/* ---------- opening ---------- */
+const say=(t,p)=>{$('sMsg').textContent=t;$('bar').hidden=p==null;if(p!=null)$('bar').firstChild.style.width=Math.round(p*100)+'%';};
+async function load(f,pred){$('app').hidden=true;$('start').hidden=false;$('tiles').hidden=true;document.body.classList.remove('on');$('bPick').hidden=true;stop();try{if(!/\.bin$/i.test(f.name))throw new Error('потрібен файл .bin з польотника');say('Читаю '+f.name+'…',0);const buf=await f.arrayBuffer();L0=await FLOG.open(buf,p=>say('Читаю '+f.name+'…',p));say('Рахую…',1);await new Promise(r=>setTimeout(r,20));D=FLOG.analyze(L0);NAME=f.name;PRED=pred&&pred.name===f.name?pred:null;show();}
+  catch(e){say('Не вдалося відкрити лог: '+e.message);$('bPick').hidden=false;}}
+const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open('planer-log',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>{r.result.close();ok(q&&q.result);};t.onerror=()=>no(t.error);};});
+async function loadLast(){try{const v=await idb('readonly',s=>s.get('last'));if(!v){say('Планувальник ще не передавав логів. Обери файл вручну.');return;}const p=await idb('readonly',s=>s.get('pred')).catch(()=>null);await load(new File([v.blob],v.name),p);if(!PRED)setTimeout(rePred,6000);}catch(e){say('Браузер не віддав збережений лог. Обери файл вручну.');}}
+async function rePred(){try{const p=await idb('readonly',s=>s.get('pred'));if(p&&p.name===NAME&&!PRED){PRED=p;if(TAB==='link')pane();}}catch(e){}}
+$('bPick').onclick=$('bOpen').onclick=()=>$('file').click();$('file').onchange=e=>{const f=e.target.files[0];if(f)load(f);e.target.value='';};
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over');});addEventListener('dragleave',()=>$('drop').classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f)load(f);});
+
+/* ---------- conclusions: every rule names the numbers it rests on ---------- */
+function findings(){const F=[],add=(k,b,s,t,u)=>F.push({k,b,s,t,u});const km=m=>num(m/1000,1)+' км';
+  const lg=D.loss,tot=lg.reduce((s,q)=>s+q.b-q.a,0),air=D.t1-D.t0;
+  if(lg.length){const w=lg.reduce((a,q)=>q.b-q.a>a.b-a.a?q:a,lg[0]);add('bad',`Зв'язок з пультом губився ${lg.length} разів, разом ${dur(tot)}`,`Це ${Math.round(tot/air*100)}% польоту. Найдовше — ${dur(w.b-w.a)}, почалося за ${km(w.da)} від зльоту на висоті ${Math.round(w.ha)} м.`,w.a,w.b);
+    // first loss at every flight level, on the way out
+    const lv=[];for(const q of lg){if(q.ha<20||q.open)continue;const l=lv[lv.length-1];if(!l||q.ha-l.ha>25)lv.push(q);}
+    if(lv.length>1){const a=lv[0],z=lv[lv.length-1];add('info','Де зв\'язок рвався вперше на кожній висоті',lv.map(q=>`${Math.round(q.ha)} м — ${km(q.da)}`).join('; ')+'.'+(()=>{if(lv.length<3)return'';const p=lv[lv.length-2],g=lg.filter(q=>!q.open&&q.ha>z.ha-5).reduce((m,q)=>Math.max(m,q.da),z.da);return g-p.da<2500?` Останнє підняття додало лише ${num((g-p.da)/1000,1)} км. Це може бути і брак потужності, і пагорб на промені: дивись запас за розрахунком на вкладці «Зв\'язок».`:'';})(),a.a,z.b);}
+    const back=lg.filter(q=>q.b-q.a>60&&!q.open);if(back.length&&back.every(q=>Math.abs(q.hb-q.ha)<15&&q.db<q.da-500))add('info','Зв\'язок повертався, коли дрон підлітав ближче',back.map(q=>`${km(q.da)} → ${km(q.db)}`).join('; ')+', висота при цьому не змінювалась.',back[0].a,back[0].b);}
+  else if(D.pkt||L0.by.ERR)add('ok','Зв\'язок з пультом не губився','Failsafe по радіо в лозі немає.',D.t0,D.t1);
+  if(D.volt&&D.cells&&D.v0>5){const c=D.vMin/D.cells,a=num(D.vMin,1)+' В — '+num(c,2)+' В на комірку';if(c<3.3)add(c<3?'bad':'warn','Батарею посаджено дуже низько',`Мінімум ${a}, якщо комірок ${D.cells}. Для LiPo це нижче безпечної межі 3,3 В під навантаженням; для Li-ion дивись паспорт елемента.`,D.vMinT-120,D.vMinT+30);else add('ok','Напруга батареї в нормі',`Мінімум ${a}.`,D.vMinT-60,D.vMinT+60);}
+  const cr=D.batEv.find(e=>e.crit)||D.batEv[0],end=at(D.dist,D.t1,30);
+  if(cr){const d=at(D.dist,cr.t);add('bad',`Польотник повідомив: ${cr.crit?'батарея на критичному рівні':'низький заряд'}`,`${num(cr.v,1)} В, витрачено ${num(cr.ah,1)} А·год, до точки зльоту ${km(d)}.`+(L0.param.BATT_FS_LOW_ACT===0&&L0.param.BATT_FS_CRT_ACT===0?' Дію на цей випадок не задано: BATT_FS_LOW_ACT і BATT_FS_CRT_ACT = 0, лише попередження.':''),cr.t-60,cr.t+60);}
+  if(end>300)add('bad',`Сів за ${km(end)} від точки зльоту`,'Посадка не вдома.',D.t1-120,D.t1);
+  if(D.yawBias){const d=Math.abs(D.yawBias.cw-D.yawBias.ccw);if(d>50)add('warn','Мотори одного напрямку працюють важче',`За годинниковою в середньому ${Math.round(D.yawBias.cw)} мкс, проти — ${Math.round(D.yawBias.ccw)} мкс. У середньому за політ різниця ${Math.round(d)} мкс: дрону доводиться докручувати курс. Перевір, чи промені не повернуті навколо осі й чи однакові пропелери.`,D.t0,D.t1,'motor');}
+  const ms=D.motors.filter(m=>m.sat>.01);if(ms.length)add('bad','Мотори впираються в максимум',ms.map(m=>`№${m.mo}: ${Math.round(m.sat*100)}% часу`).join(', ')+'. Запасу тяги не лишалося.',D.t0,D.t1);
+  if(D.vib.length){const V=[];D.vib.forEach(v=>['X','Y','Z'].forEach(c=>V.push([v['m'+c],v['t'+c],v.k,c])));const w=V.reduce((a,q)=>q[0]>a[0]?q:a,V[0]),cl=D.vib.reduce((s,v)=>s+Math.max(0,v.dClip),0);
+    add(w[0]>60||cl>100?'bad':w[0]>30||cl>0?'warn':'ok',w[0]>30?'Підвищена вібрація':'Вібрація в нормі',`Найбільше ${num(w[0],0)} м/с² (вісь ${w[3]}, датчик ${w[2]}); норма до 30, понад 60 — небезпечно. Зашкалювань акселерометра: ${cl}.`,w[1]-30,w[1]+30);}
+  if(D.gpsBad.length)add('warn',`GPS просідав ${D.gpsBad.length} разів`,'Менше 8 супутників, HDOP понад 2, немає 3D або завади u-blox понад 100 з 255.',D.gpsBad[0][0]-20,D.gpsBad[0][1]+20);else if(D.sats)add('ok','GPS рівний увесь політ',`Не менше ${Math.min(...Array.from(D.sats.v).slice(0).filter((_,i)=>D.sats.t[i]>D.t0&&D.sats.t[i]<D.t1))} супутників${D.jam?`, завади до ${Math.max(...D.jam.v)} з 255`:''}.`,D.t0,D.t1);
+  const ew=D.ekf.filter(e=>e.mx>.8);if(ew.length)add(ew.some(e=>e.mx>1)?'bad':'warn','EKF не довіряв датчику',ew.map(e=>`${e.nm}: ${num(e.mx)}`).join(', ')+'. Понад 1 — датчик відкинуто.',ew[0].mT-20,ew[0].mT+20);else if(D.ekf.length)add('ok','EKF узгоджений з датчиками',`Найбільше відхилення ${num(Math.max(...D.ekf.map(e=>e.mx)))} (межа 1).`,D.t0,D.t1);
+  if(D.wind){const w=D.wind.win,a=Math.min(...w.map(q=>q.spd)),b=Math.max(...w.map(q=>q.spd));add('info',`Вітер на висоті ${num(a,0)}–${num(b,0)} м/с`,`Дув з ${Math.round(w[w.length>>1].from)}°. Оцінка за нахилом дрона, похибка швидкості ±${num(D.wind.rms*2,0)} м/с.`,D.t0,D.t1,'wind');}
+  if(D.spd&&D.far>3000){const o=[],b=[];for(let t=D.t0+10;t<D.t1-10;t+=5){const d=(at(D.dist,t+5,30)-at(D.dist,t-5,30))/10;if(d>4)o.push(d);if(d<-4)b.push(-d);}const a=FLOG.med(o),z=FLOG.med(b);if(o.length>20&&b.length>20&&Math.max(a,z)/Math.min(a,z)>1.4){const sl=z<a;add(sl?'warn':'info',sl?`Назад дрон летів удвічі повільніше: ${num(z,0)} проти ${num(a,0)} м/с`.replace('удвічі',a/z>1.8?'удвічі':'помітно'):`Назад дрон летів швидше: ${num(z,0)} проти ${num(a,0)} м/с`,sl?`З найдальшої точки, ${km(D.far)}, дорога додому з такою швидкістю — ${dur(D.far/z)}. Плануй запас батареї за швидкістю повернення, а не польоту туди.`:'Вітер допомагав на зворотному шляху.',D.farT-60,D.farT+300);}}
+  if(D.whkm)add('info',`Витрата ${Math.round(D.whkm)} Вт·год на кілометр`,`Разом ${num(D.useWh/1000,2)} кВт·год на ${num(D.pathKm,1)} км шляху.`,D.t0,D.t1,'bat');
+  const o={bad:0,warn:1,info:2,ok:3};return F.sort((a,b)=>o[a.k]-o[b.k]);}
+const IC={bad:'!',warn:'!',info:'i',ok:'✓'},ICT={bad:'Проблема',warn:'Увага',info:'Факт',ok:'Гаразд'};
+
+/* ---------- show ---------- */
+function show(){$('start').hidden=true;$('app').hidden=false;$('tiles').hidden=false;document.body.classList.add('on');$('bOpen').hidden=$('bCopy').hidden=false;
+  document.title='Розбір: '+NAME;$('ttl').textContent=NAME;$('sub').textContent=[D.fw.replace(/ \(.*/,''),(D.board||'').split(' ')[0],D.frame,D.date?D.date.toLocaleString('uk-UA',{dateStyle:'long',timeStyle:'short'}):''].filter(Boolean).join(' · ');
+  const T=(a,b,c)=>el('div',c?{title:c}:{},el('span',{text:a}),el('b',{text:b}),c?el('small',{text:c}):null),mxH=D.rel.v.reduce((m,v)=>Math.max(m,v),0),mxS=D.spd?D.spd.v.reduce((m,v)=>Math.max(m,v),0):null,lost=D.loss.reduce((s,q)=>s+q.b-q.a,0);
+  $('tiles').replaceChildren(T('У повітрі',dur(D.t1-D.t0)),T('Найдалі',num(D.far/1000,1)+' км','від точки зльоту'),T('Шлях',num(D.pathKm,1)+' км'),T('Найвище',num(mxH,0)+' м','від точки зльоту'),mxS!=null?T('Швидкість',num(mxS,1)+' м/с','найбільша, над землею'):'',D.useAh?T('Витрачено',num(D.useAh,1)+' А·год',D.useWh?num(D.useWh/1000,2)+' кВт·год':''):'',T('Без зв\'язку',lost?dur(lost):'0 с',lost?Math.round(lost/(D.t1-D.t0)*100)+'% польоту':''));
+  FND=findings();$('find').replaceChildren(...FND.map(f=>el('li',{},el('button',{type:'button',onclick:()=>{zoom(Math.max(0,f.t-5),Math.min(L0.T,(f.u&&typeof f.u==='number'?f.u:f.t+60)+5));setCur(f.t);if(typeof f.u==='string'&&PRE[f.u])tab(f.u);}},el('span',{class:'ic '+f.k,text:IC[f.k],title:ICT[f.k],role:'img','aria-label':ICT[f.k]}),el('div',{},el('b',{text:f.b}),el('small',{text:f.s})),el('span',{class:'tm',text:f.t<=D.t0+1?'':hm(f.t)})))));
+  buildMap();TAB=PH.matches?'find':'main';VW={a:Math.max(0,D.t0-5),b:Math.min(L0.T,D.t1+5)};CUSTOM.length=0;tabs();pane();setCur(D.t0);}
+$('bCopy').onclick=async()=>{const t=`Розбір польоту ${NAME}\n${$('sub').textContent}\n`+[...$('tiles').children].map(d=>[...d.children].map(c=>c.textContent).join(' ')).join('\n')+'\n\n'+FND.map(f=>`${{bad:'❌',warn:'⚠',info:'•',ok:'✅'}[f.k]} ${f.b}. ${f.s}`).join('\n');try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Скопійовано';}catch(e){$('bCopy').textContent='Браузер не дав скопіювати';}setTimeout(()=>$('bCopy').textContent='Копіювати висновки',2000);};
+
+/* ---------- map ---------- */
+const COLS={link:['Чи був зв\'язок',t=>D.lostAt(t)?'#F87171':'#4ADE80',()=>[['#4ADE80','є'],['#F87171','немає']]],mode:['Режим польоту',t=>mc(D.modeAt(t)),()=>[...new Set(D.modes.map(m=>m.name))].map(n=>[mc({name:n}),n])]};
+const RC=(nm,s,u,k=1)=>{let lo=0,hi=1;return[nm,t=>{const v=at(s(),t,20);return v==null?'#64748B':BLUE[Math.max(0,Math.min(5,Math.floor((v-lo)/(hi-lo||1)*6)))];},()=>[[BLUE[0],num(lo*k,1)],[BLUE[5],num(hi*k,1)+' '+u]],()=>{const a=Array.from(s().v).filter((v,i)=>isFinite(v)&&s().t[i]>D.t0&&s().t[i]<D.t1).sort((x,y)=>x-y);lo=a[Math.floor(a.length*.05)];hi=a[Math.floor(a.length*.97)];},s];};
+Object.assign(COLS,{spd:RC('Швидкість',()=>D.spd,'м/с'),alt:RC('Висота',()=>D.rel,'м'),volt:RC('Напруга',()=>D.volt,'В'),curr:RC('Струм',()=>D.curr,'А'),pkt:RC('Пакети з пульта',()=>D.pkt,'за с'),rtt:RC('Затримка каналу',()=>D.rtt,'мс'),sats:RC('Супутники',()=>D.sats,''),wk:RC('Витрата на км',()=>D.whkmS,'Вт·год')});
+const MC={AltHold:0,Loiter:2,PosHold:2,Auto:6,Guided:5,RTL:1,Smart_RTL:1,'Auto RTL':1,Land:4,Stabilize:3,Brake:7},mc=m=>m&&m.name in MC?C[MC[m.name]]:'#94A3B8';
+function buildMap(){if(!window.L){$('map').innerHTML='<p class="empty">Карта не завантажилась: немає інтернету. Графіки працюють.</p>';$('mCol').hidden=true;return;}
+  if(!map){map=L.map('map',{zoomControl:true,preferCanvas:true});L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Знімок: Esri, Maxar, Earthstar Geographics'}).addTo(map);L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19}).addTo(map);trk=L.layerGroup().addTo(map);
+    map.on('click',e=>{let b=0,bd=1e18;const c=Math.cos(e.latlng.lat*Math.PI/180);for(let i=0;i<D.t.length;i+=3){const d=(D.lat.v[i]-e.latlng.lat)**2+((D.lng.v[i]-e.latlng.lng)*c)**2+((D.t[i]-CUR)/3e6)**2;if(d<bd){bd=d;b=i;}}setCur(D.t[b],true);});}
+  if(mk){mk.remove();mk=null;}mk=L.marker([D.lat.v[0],D.lng.v[0]],{interactive:false,zIndexOffset:900,icon:L.divIcon({className:'',iconSize:[0,0],html:'<svg class="pin" viewBox="-13 -13 26 26"><path d="M0-11L8 9 0 4-8 9z" fill="#F2F5F8" stroke="#0B1220" stroke-width="1.5"/></svg>'})}).addTo(map);
+  const s=$('mCol');s.replaceChildren(...Object.entries(COLS).filter(([k,v])=>!v[4]||v[4]()).map(([k,v])=>el('option',{value:k,text:'Колір: '+v[0].toLowerCase()})));s.value='link';s.onchange=drawTrack;drawTrack();map.invalidateSize();FIT=()=>map.fitBounds(L.latLngBounds(Array.from(D.t,(_,i)=>i).filter(i=>i%20===0).map(i=>[D.lat.v[i],D.lng.v[i]])),{padding:[24,40]});FIT();}
+function drawTrack(){trk.clearLayers();const c=COLS[$('mCol').value];if(c[3])c[3]();const N=D.t.length,k=Math.max(1,Math.floor(N/5000));let run=null;const fl=()=>{if(run&&run.p.length>1)L.polyline(run.p,{color:run.c,weight:4,interactive:false}).addTo(trk);};
+  L.polyline(Array.from({length:Math.floor(N/k)},(_,i)=>[D.lat.v[i*k],D.lng.v[i*k]]),{color:'#0B1220',weight:7,opacity:.55,interactive:false}).addTo(trk);
+  for(let i=0;i<N;i+=k){const p=[D.lat.v[i],D.lng.v[i]],q=c[1](D.t[i]);if(!run||run.c!==q){if(run)run.p.push(p);fl();run={c:q,p:[p]};}else run.p.push(p);}fl();
+  L.circleMarker(D.home,{radius:7,color:'#0B1220',weight:2,fillColor:'#F2F5F8',fillOpacity:1}).bindTooltip('Зліт').addTo(trk);
+  D.loss.forEach((q,i)=>{if(q.ll[0]!=null)L.marker(q.ll,{icon:L.divIcon({className:'',iconSize:[0,0],html:`<div class="fc">✕ ${i+1}</div>`})}).bindTooltip(`${hm(q.a)} · без зв'язку ${dur(q.b-q.a)}`).on('click',()=>{zoom(q.a-30,q.b+30);setCur(q.a);}).addTo(trk);});
+  $('leg').replaceChildren(...c[2]().map(([a,b])=>el('span',{},el('i',{style:'background:'+a}),b)));}
+
+/* ---------- time ---------- */
+function zoom(a,b){const T=L0.T;if(b-a<2){const m=(a+b)/2;a=m-1;b=m+1;}if(a<0){b-=a;a=0;}if(b>T){a-=b-T;b=T;}VW={a:Math.max(0,a),b:Math.min(T,b)};redraw();}
+const zAt=(f,t)=>zoom(t-(t-VW.a)*f,t+(VW.b-t)*f);
+function setCur(t,keep){CUR=Math.max(0,Math.min(L0.T,t));if(keep&&(CUR<VW.a||CUR>VW.b)){const w=VW.b-VW.a;zoom(CUR-w/2,CUR+w/2);}
+  if(mk){const la=at(D.lat,CUR,1e9),lo=at(D.lng,CUR,1e9);if(la!=null){mk.setLatLng([la,lo]);const y=L0.s('ATT','Yaw'),i=y?FLOG.lb(y.t,CUR):-1,e=mk.getElement();if(e&&i>=0)e.firstChild.style.transform=`rotate(${y.v[i]}deg)`;}}
+  const m=D.modeAt(CUR),z=D.lostAt(CUR);$('now').replaceChildren(el('b',{text:hm(CUR)}),` ${m?m.name:''} · ${num(at(D.rel,CUR),0)} м · ${num(at(D.dist,CUR,30)/1000,1)} км`+(D.spd?` · ${num(at(D.spd,CUR),0)} м/с`:'')+(D.volt?` · ${num(at(D.volt,CUR),1)} В`:''),z?el('span',{style:'color:var(--bad)',text:' · зв\'язку немає'}):'');
+  cursorOnly();}
+let raf=0;function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;drawOv();charts.forEach(c=>c.draw());});}
+function cursorOnly(){drawOv();charts.forEach(c=>c.cursor());}
+const cvs=(c,h)=>{const w=c.clientWidth,dp=Math.min(2.5,devicePixelRatio||1);if(c.width!==Math.round(w*dp)||c.height!==Math.round(h*dp)){c.width=Math.round(w*dp);c.height=Math.round(h*dp);}const x=c.getContext('2d');x.setTransform(dp,0,0,dp,0,0);x.clearRect(0,0,w,h);return[x,w];};
+function drawOv(){const c=$('ov');if(!c.clientWidth)return;const[x,w]=cvs(c,58),T=L0.T,X=t=>t/T*w;x.fillStyle='#111A2B';x.fillRect(0,0,w,58);
+  const mx=D.rel.v.reduce((m,v)=>Math.max(m,v),1);x.fillStyle='#24405f';x.beginPath();x.moveTo(0,46);for(let p=0;p<=w;p++){const v=at(D.rel,p/w*T,30)||0;x.lineTo(p,46-Math.max(0,v)/mx*40);}x.lineTo(w,46);x.fill();
+  x.fillStyle='rgba(248,113,113,.5)';for(const q of D.loss)x.fillRect(X(q.a),0,Math.max(1.5,X(q.b)-X(q.a)),46);
+  for(const m of D.modes){x.fillStyle=mc(m);x.fillRect(X(m.a),49,Math.max(1,X(m.b)-X(m.a)-1),9);const W=X(m.b)-X(m.a);if(W>46){x.fillStyle='#fff';x.font='700 9px system-ui';x.fillText(m.name,X(m.a)+4,56.5);}}
+  x.fillStyle='rgba(5,9,18,.62)';x.fillRect(0,0,X(VW.a),58);x.fillRect(X(VW.b),0,w-X(VW.b),58);x.fillStyle='#F2F5F8';for(const t of[VW.a,VW.b]){x.fillRect(X(t)-1.5,0,3,58);x.fillRect(X(t)-3.5,18,7,16);}x.fillStyle='#FACC15';x.fillRect(X(CUR)-1,0,2,58);}
+(()=>{const c=$('ov');let g=null;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);const w=c.clientWidth,p=e.offsetX,X=t=>t/L0.T*w,r=e.pointerType==='touch'?20:9;g={k:Math.abs(p-X(VW.a))<r?'a':Math.abs(p-X(VW.b))<r?'b':'m',p,a:VW.a,b:VW.b,mv:false};};
+  c.onpointermove=e=>{if(!g)return;const d=(e.offsetX-g.p)/c.clientWidth*L0.T;if(Math.abs(e.offsetX-g.p)>3)g.mv=true;if(!g.mv)return;if(g.k==='a')zoom(Math.min(g.a+d,g.b-2),g.b);else if(g.k==='b')zoom(g.a,Math.max(g.b+d,g.a+2));else if(g.b-g.a<L0.T*.98)zoom(g.a+d,g.b+d);};
+  c.onpointerup=e=>{if(g&&!g.mv)setCur(e.offsetX/c.clientWidth*L0.T,true);g=null;};c.onpointercancel=()=>g=null;c.onkeydown=e=>{const s=(VW.b-VW.a)/100;if(e.key==='ArrowRight'){setCur(CUR+s,true);e.preventDefault();}if(e.key==='ArrowLeft'){setCur(CUR-s,true);e.preventDefault();}};})();
+$('zAir').onclick=()=>{zoom(Math.max(0,D.t0-5),D.t1+5);if(FIT)FIT();};$('zIn').onclick=()=>zAt(.5,CUR>VW.a&&CUR<VW.b?CUR:(VW.a+VW.b)/2);$('zOut').onclick=()=>zAt(2,CUR>VW.a&&CUR<VW.b?CUR:(VW.a+VW.b)/2);
+function stop(){if(playing)cancelAnimationFrame(playing);playing=0;$('play').textContent='▶';$('play').setAttribute('aria-label','Відтворити політ');}
+$('play').onclick=()=>{if(playing){stop();return;}if(CUR>=D.t1-1)setCur(D.t0);let l=performance.now();$('play').textContent='❚❚';$('play').setAttribute('aria-label','Пауза');const f=n=>{const t=CUR+(n-l)/1000*+$('rate').value;l=n;if(t>=D.t1){setCur(D.t1,true);stop();return;}setCur(t,true);if(map){const p=mk.getLatLng();if(!map.getBounds().contains(p))map.panTo(p);}playing=requestAnimationFrame(f);};playing=requestAnimationFrame(f);};
+addEventListener('resize',()=>{if(D&&!$('app').hidden){fit();redraw();}});
+PH.addEventListener('change',()=>{if(D){if(!PH.matches&&TAB==='find')TAB='main';tabs();pane();}});
+new ResizeObserver(()=>{if(map)map.invalidateSize();}).observe($('map'));new ResizeObserver(()=>{if(D){fit();redraw();}}).observe($('pane'));
+// movable borders; the sizes are remembered in this browser
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem('analiz_'+k);localStorage.setItem('analiz_'+k,v);}catch(e){return null;}};
+const setSp=v=>{$('work').style.setProperty('--sp',Math.max(20,Math.min(75,v))+'%');LS('sp',v);},setFh=v=>{$('work').style.setProperty('--fh',Math.max(12,Math.min(75,v))+'%');LS('fh',v);};
+if(+LS('sp'))setSp(+LS('sp'));if(+LS('fh'))setFh(+LS('fh'));
+const grip=(g,box,f,back,key)=>{g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.onpointermove=m=>{const b=$(box).getBoundingClientRect();f(m,b);};};g.onpointerup=g.onpointercancel=()=>{g.onpointermove=null;};g.ondblclick=back;g.onkeydown=key;};
+const curP=(k,d)=>parseFloat($('work').style.getPropertyValue(k))||d;
+grip($('gV'),'work',(e,b)=>setSp((e.clientX-b.left)/b.width*100),()=>setSp(44),e=>{const d={ArrowLeft:-2,ArrowRight:2}[e.key];if(d){setSp(curP('--sp',44)+d);e.preventDefault();}});
+grip($('gH'),'left',(e,b)=>setFh((b.bottom-e.clientY)/b.height*100),()=>setFh(32),e=>{const d={ArrowUp:3,ArrowDown:-3}[e.key];if(d){setFh(curP('--fh',32)+d);e.preventDefault();}});
+const fMin=v=>{$('fBox').classList.toggle('min',v);$('gH').hidden=v;$('fTog').textContent=v?'Показати':'Згорнути';$('fTog').setAttribute('aria-expanded',String(!v));LS('fmin',v?1:0);};$('fTog').onclick=()=>fMin(!$('fBox').classList.contains('min'));if(LS('fmin')==='1')fMin(true);
+
+/* ---------- chart ---------- */
+function Chart(o){const ser=o.s.filter(Boolean);if(!ser.length)return null;let H=o.h||190;const cv=el('canvas',{style:`height:${H}px`,role:'img','aria-label':o.t+(o.u?', '+o.u:'')}),lg=el('div',{class:'lg'}),tb=el('div',{hidden:''}),bt=el('button',{class:'x',text:'Числа',type:'button',title:'Мінімум, середнє й максимум на видимому відрізку'}),nt=o.n?el('p',{text:o.n,hidden:''}):null,ib=nt?el('button',{class:'x',text:'?',type:'button',title:o.n,'aria-label':'Пояснення',onclick:()=>{nt.hidden=!nt.hidden;}}):null;
+  const box=el('section',{class:'ch'},el('h3',{},el('span',{},o.t+' ',o.u?el('em',{text:o.u}):null),el('span',{style:'white-space:nowrap'},o.x||null,' ',ib,ib?' ':null,bt)),lg,cv,tb,nt);
+  const val=ser.map(s=>{const b=el('b',{text:'—'});lg.append(el('span',{},ser.length>1?el('i',{class:'k',style:'background:'+s.c}):null,ser.length>1?s.label+' ':'',b));return b;});
+  const l=46,r=8,tp=8,bt2=20;let img=null,yr=[0,1];const rng=s=>{let i=Math.max(0,FLOG.lb(s.t,VW.a)),j=Math.min(s.t.length-1,FLOG.lb(s.t,VW.b)+1);return[i,Math.max(i,j)];};
+  const me={box,ser,cv,h0:o.h||190,setH(h){if(h!==H){H=h;cv.style.height=h+'px';}},draw(){if(!cv.clientWidth)return;const[x,w]=cvs(cv,H);let lo=Infinity,hi=-Infinity;const R=ser.map(rng);ser.forEach((s,k)=>{for(let i=R[k][0];i<=R[k][1];i++){const v=s.v[i];if(v<lo)lo=v;if(v>hi)hi=v;}});if(!isFinite(lo)){lo=0;hi=1;}if(o.lo!=null)lo=Math.min(lo,o.lo);if(o.hi!=null)hi=Math.max(hi,o.hi);if(hi-lo<1e-9){hi+=1;lo-=1;}const pd=(hi-lo)*.06;hi+=pd;if(!(o.lo===0&&lo===0))lo-=pd;yr=[lo,hi];
+      const X=t=>l+(t-VW.a)/(VW.b-VW.a)*(w-l-r),Y=v=>tp+(hi-v)/(hi-lo)*(H-tp-bt2);x.font='11px system-ui,sans-serif';
+      x.save();x.beginPath();x.rect(l,tp,w-l-r,H-tp-bt2);x.clip();x.fillStyle='rgba(248,113,113,.16)';for(const q of D.loss)if(q.b>VW.a&&q.a<VW.b)x.fillRect(X(q.a),0,Math.max(1,X(q.b)-X(q.a)),H);x.restore();
+      const nice=(d,n)=>{const p=10**Math.floor(Math.log10(d/n)),q=d/n/p;return(q<=1?1:q<=2?2:q<=5?5:10)*p;},ys=nice(hi-lo,4);x.textBaseline='middle';x.textAlign='right';x.lineWidth=1;for(let v=Math.ceil(lo/ys)*ys;v<=hi;v+=ys){const y=Math.round(Y(v))+.5;x.strokeStyle='#243248';x.beginPath();x.moveTo(l,y);x.lineTo(w-r,y);x.stroke();x.fillStyle='#9DAABB';x.fillText(num(v,ys<.1?2:ys<1?1:0),l-6,y);}
+      const T=[1,2,5,10,30,60,120,300,600,1200].find(s=>(VW.b-VW.a)/s<=w/90)||1800;x.textBaseline='alphabetic';x.textAlign='center';for(let t=Math.ceil(VW.a/T)*T;t<=VW.b;t+=T){if(X(t)<l+10||X(t)>w-20)continue;x.fillText(hm(t),X(t),H-5);}
+      x.save();x.beginPath();x.rect(l,tp-1,w-l-r,H-tp-bt2+2);x.clip();for(const g of o.lim||[]){x.strokeStyle='#FACC15';x.lineWidth=1;x.beginPath();x.moveTo(l,Y(g[0]));x.lineTo(w-r,Y(g[0]));x.stroke();x.fillStyle='#FACC15';x.textAlign='left';x.fillText(g[1],l+5,Y(g[0])-4);}
+      ser.forEach((s,k)=>{const[i0,i1]=R[k],n=i1-i0,pw=w-l-r;x.strokeStyle=s.c;x.lineWidth=s.w||1.75;x.lineJoin='round';x.beginPath();const gap=s.gap||Math.max(3,(s.t[s.t.length-1]-s.t[0])/Math.max(1,s.t.length-1)*6);
+        if(n>pw*2.5){let px=-1,mn=0,mx=0,f=0,la=0;const put=()=>{if(px<0)return;x.lineTo(px,Y(f));x.lineTo(px,Y(mn));x.lineTo(px,Y(mx));x.lineTo(px,Y(la));};let first=true;for(let i=i0;i<=i1;i++){const v=s.v[i];if(v!==v)continue;const p=Math.floor(X(s.t[i]));if(p!==px){if(!first)put();else x.moveTo(p,Y(v));first=false;px=p;mn=mx=f=v;}if(v<mn)mn=v;if(v>mx)mx=v;la=v;}put();}
+        else{let pen=false;for(let i=i0;i<=i1;i++){const v=s.v[i];if(v!==v||v==null){pen=false;continue;}if(i>i0&&s.t[i]-s.t[i-1]>gap)pen=false;if(s.st&&pen)x.lineTo(X(s.t[i]),Y(s.v[i-1]));pen?x.lineTo(X(s.t[i]),Y(v)):x.moveTo(X(s.t[i]),Y(v));pen=true;}if(n<40){x.stroke();x.fillStyle=s.c;for(let i=i0;i<=i1;i++){x.beginPath();x.arc(X(s.t[i]),Y(s.v[i]),2.5,0,7);x.fill();}x.beginPath();}}
+        x.stroke();});x.restore();img=document.createElement('canvas');img.width=cv.width;img.height=cv.height;img.getContext('2d').drawImage(cv,0,0);me.cursor(true);if(!tb.hidden)me.table();},
+    cursor(fresh){if(!img)return;const x=cv.getContext('2d'),w=cv.clientWidth;if(!fresh){x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,cv.width,cv.height);x.drawImage(img,0,0);const dp=cv.width/w;x.setTransform(dp,0,0,dp,0,0);}
+      ser.forEach((s,k)=>{const v=s.st?FLOG.step(s,CUR):at(s,CUR,s.gap||30);val[k].textContent=num(v,o.k)+(o.u&&ser.length===1?' '+o.u:'');});if(CUR<VW.a||CUR>VW.b)return;const X=l+(CUR-VW.a)/(VW.b-VW.a)*(w-l-r);x.strokeStyle='#FACC15';x.lineWidth=1;x.beginPath();x.moveTo(X,tp);x.lineTo(X,H-bt2);x.stroke();
+      ser.forEach(s=>{const v=s.st?FLOG.step(s,CUR):at(s,CUR,s.gap||30);if(v==null)return;const y=tp+(yr[1]-v)/(yr[1]-yr[0])*(H-tp-bt2);if(y<tp-1||y>H-bt2+1)return;x.beginPath();x.arc(X,y,4,0,7);x.fillStyle=s.c;x.fill();x.strokeStyle='#111A2B';x.lineWidth=2;x.stroke();});},
+    table(){const h=el('tr',{},...['','мін.','середнє','макс.'].map(t=>el('th',{text:t})));tb.replaceChildren(el('table',{},h,...ser.map(s=>{const[i0,i1]=rng(s);let a=Infinity,b=-Infinity,q=0,n=0;for(let i=i0;i<=i1;i++){const v=s.v[i];if(v!==v)continue;if(v<a)a=v;if(v>b)b=v;q+=v;n++;}return el('tr',{},el('td',{text:s.label}),...[a,q/n,b].map(v=>el('td',{text:num(v,o.k)})));})),el('button',{class:'x',text:'Зберегти CSV',type:'button',onclick:()=>csv(o.t,ser),style:'margin-top:6px'}));}};
+  bt.onclick=()=>{tb.hidden=!tb.hidden;if(!tb.hidden)me.table();};
+  const tm=e=>{const b=cv.getBoundingClientRect();return VW.a+(e.clientX-b.left-l)/(b.width-l-r)*(VW.b-VW.a);},P=new Map();let sel=null,pin=null;
+  cv.onpointerdown=e=>{P.set(e.pointerId,e.clientX);cv.setPointerCapture(e.pointerId);if(P.size===2){const v=[...P.values()];pin={d:Math.abs(v[0]-v[1]),a:VW.a,b:VW.b,m:(v[0]+v[1])/2};sel=null;}else{sel={t:tm(e),x:e.clientX,mouse:e.pointerType==='mouse',pan:e.shiftKey,a:VW.a,b:VW.b};setCur(tm(e));}};
+  cv.onpointermove=e=>{if(P.has(e.pointerId))P.set(e.pointerId,e.clientX);if(pin&&P.size===2){const v=[...P.values()],b=cv.getBoundingClientRect(),w=b.width-l-r,f=Math.max(.05,pin.d/Math.max(12,Math.abs(v[0]-v[1]))),c=pin.a+(pin.m-b.left-l)/w*(pin.b-pin.a),sp=(pin.b-pin.a)*f,k=((v[0]+v[1])/2-b.left-l)/w;zoom(c-k*sp,c-k*sp+sp);return;}
+    if(sel&&sel.pan){const d=(e.clientX-sel.x)/(cv.clientWidth-l-r)*(sel.b-sel.a);zoom(sel.a-d,sel.b-d);return;}setCur(tm(e));if(sel&&sel.mouse&&Math.abs(e.clientX-sel.x)>4){const b=cv.getBoundingClientRect(),x=cv.getContext('2d');x.fillStyle='rgba(56,189,248,.22)';x.fillRect(Math.min(sel.x,e.clientX)-b.left,tp,Math.abs(e.clientX-sel.x),H-tp-bt2);}};
+  const up=e=>{if(sel&&sel.mouse&&!sel.pan&&Math.abs(e.clientX-sel.x)>6&&e.type==='pointerup'){const t=tm(e);zoom(Math.min(t,sel.t),Math.max(t,sel.t));}P.delete(e.pointerId);if(P.size<2)pin=null;sel=null;};cv.onpointerup=up;cv.onpointercancel=up;
+  cv.ondblclick=()=>$('zAir').click();cv.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaX)<Math.abs(e.deltaY)&&!e.altKey)return;e.preventDefault();if(Math.abs(e.deltaX)>Math.abs(e.deltaY)){const d=e.deltaX/cv.clientWidth*(VW.b-VW.a);zoom(VW.a+d,VW.b+d);}else zAt(Math.exp(e.deltaY*.0025),tm(e));},{passive:false});
+  return me;}
+function dl(name,txt){const a=el('a',{download:name,href:URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/csv'}))});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+function csv(t,ser){const b=ser.reduce((a,s)=>s.t.length>a.t.length?s:a,ser[0]),o=['час_с;'+ser.map(s=>s.label).join(';')];for(let i=0;i<b.t.length;i++)if(b.t[i]>=VW.a&&b.t[i]<=VW.b)o.push([b.t[i].toFixed(3),...ser.map(s=>{const v=at(s,b.t[i],30);return v==null?'':+v.toFixed(5);})].join(';').replace(/\./g,','));dl(`${NAME.replace(/\.bin$/i,'')}_${t.replace(/[^\p{L}\d]+/gu,'_')}.csv`,o.join('\n'));}
+
+/* ---------- ready-made sets ---------- */
+const F=(m,c,i)=>L0.s(m,c,i),km=s=>s&&{t:s.t,v:s.v.map(v=>v/1000)},i0=m=>L0.insts(m)[0];
+const cAlt=()=>({t:'Висота від точки зльоту',u:'м',k:0,s:[S(D.rel,'висота',0)]}),cPkt=()=>({t:'Пакети з пульта',u:'за секунду',k:0,lo:0,s:[S(D.pkt,'пакети',2)],n:`Лічильник прийнятих пакетів каналу керування. Норма в цьому польоті — ${num(D.pktMed,0)}; 0 — дрон не чує пульта.`}),cDist=()=>({t:'Відстань від точки зльоту',u:'км',k:1,lo:0,s:[S(km(D.dist),'відстань',0)]}),cSpd=()=>({t:'Швидкість над землею',u:'м/с',k:1,lo:0,s:[S(D.spd,'швидкість',0)]}),cV=()=>({t:'Напруга батареї',u:'В',k:1,s:[S(D.volt,'напруга',0)]}),cI=()=>({t:'Струм',u:'А',k:0,lo:0,s:[S(D.curr,'струм',1)]});
+const PRE={main:['Огляд',()=>[cAlt(),cDist(),cSpd(),D.pkt&&cPkt(),cV(),cI()]],
+ link:['Зв\'язок',()=>[D.pkt&&cPkt(),PRED&&PRED.m.some(v=>v!=null)&&{t:'Запас зв\'язку за розрахунком планувальника',u:'дБ',k:0,lim:[[0,'нижче — обрив']],s:[S({t:PRED.t,v:PRED.m.map(v=>v==null?NaN:v)},'запас',6,{gap:120})],n:`${PRED.sys}, щогла ${num(PRED.antH,0)} м${PRED.cal?`, поправка за польотом ${num(-PRED.cal,1)} дБ`:''}. Червоні смуги — справжні обриви: там лінія має бути нижче нуля.`},PRED&&{t:'Висота: політ і потрібна за розрахунком',u:'м',k:0,s:[S(D.rel,'політ',0),S(capNeed(),'потрібна',3,{gap:120})]},cDist(),D.rtt&&{t:'Затримка каналу туди й назад',u:'мс',k:0,lo:0,s:[S(D.rtt,'затримка',1,{gap:45})]}],lossTable],
+ bat:['Батарея',()=>[cV(),cI(),D.volt&&D.curr&&{t:'Потужність',u:'кВт',k:2,lo:0,s:[S({t:D.volt.t,v:D.volt.v.map((v,i)=>v*D.curr.v[i]/1000)},'потужність',4)]},D.whkmS&&{t:'Витрата на кілометр',u:'Вт·год',k:0,lo:0,s:[S(D.whkmS,'витрата',3,{gap:40})],n:'Ковзне середнє за хвилину; на місці не рахується.'},D.mah&&{t:'Витрачено',u:'А·год',k:1,lo:0,s:[S({t:D.mah.t,v:D.mah.v.map(v=>v/1000)},'витрачено',5)]},F('BAT','Temp',i0('BAT'))&&F('BAT','Temp',i0('BAT')).v.some(v=>v)&&{t:'Температура батареї',u:'°C',s:[S(F('BAT','Temp',i0('BAT')),'температура',1)]}]],
+ fly:['Керування',()=>[{t:'Крен',u:'°',k:1,s:[S(F('ATT','DesRoll'),'задано',3),S(F('ATT','Roll'),'є',0)]},{t:'Тангаж',u:'°',k:1,s:[S(F('ATT','DesPitch'),'задано',3),S(F('ATT','Pitch'),'є',0)]},{t:'Висота',u:'м',k:1,s:[S(F('CTUN','DAlt'),'задано',3),S(F('CTUN','Alt'),'є',0)]},{t:'Вертикальна швидкість',u:'м/с',k:1,s:[S(cm(F('CTUN','DCRt')),'задано',3),S(cm(F('CTUN','CRt')),'є',0)]},{t:'Курс',u:'°',k:0,s:[S(F('ATT','DesYaw'),'задано',3),S(F('ATT','Yaw'),'є',0)]},{t:'Швидкість обертання за креном',u:'°/с',k:0,s:[S(F('RATE','RDes'),'задано',3),S(F('RATE','R'),'є',0)]}]],
+ motor:['Мотори',()=>[D.motors.length&&{t:'Команда на мотори',u:'мкс',k:0,h:250,s:D.motors.slice(0,8).map((m,i)=>S(m.s,'№'+m.mo,i))},F('CTUN','ThO')&&{t:'Газ: вихід і зависання',u:'%',k:0,lo:0,s:[S(pc(F('CTUN','ThO')),'вихід',0),S(pc(F('CTUN','ThH')),'зависання',3)]}],motTable],
+ vib:['Вібрації',()=>[...D.vib.slice(0,3).map(v=>({t:'Вібрація, датчик '+v.k,u:'м/с²',k:1,lo:0,lim:Math.max(v.mX,v.mY,v.mZ)>20?[[30,'межа норми']]:[],s:[S(v.X,'X',0),S(v.Y,'Y',1),S(v.Z,'Z',2)]})),D.vib[0]&&D.vib[0].clip&&{t:'Зашкалювання акселерометра',u:'разів',k:0,lo:0,s:D.vib.slice(0,3).map((v,i)=>S(v.clip,'датчик '+v.k,i))}]],
+ gps:['GPS',()=>[D.sats&&{t:'Супутники',k:0,lo:0,s:[S(D.sats,'супутники',0,{st:1})]},D.hdop&&{t:'HDOP',k:2,lo:0,s:[S(D.hdop,'HDOP',1)]},D.hacc&&{t:'Похибка за даними GPS',u:'м',k:2,lo:0,s:[S(D.hacc,'горизонтальна',2),S(F('GPA','VAcc',i0('GPA')),'вертикальна',3)]},D.jam&&{t:'Завади (u-blox jamInd)',u:'з 255',k:0,lo:0,s:[S(D.jam,'завади',7)],n:'Відносний показник приймача: дивись на стрибки, а не на саме число.'},D.agc&&{t:'Підсилення приймача (AGC)',k:0,s:[S(D.agc,'AGC',6)],n:'Різке падіння зазвичай означає сильний сторонній сигнал.'}]],
+ ekf:['EKF',()=>[D.ekf.length&&{t:'Довіра до датчиків',k:2,lo:0,lim:D.ekf.some(e=>e.mx>.6)?[[1,'датчик відкинуто']]:[],h:230,s:D.ekf.map((e,i)=>S(e.s,e.nm,i)),n:'Чим ближче до 0, тим краще датчик збігається з рештою.'},F('XKF3','IPN',i0('XKF3'))&&{t:'Розбіжність позиції',u:'м',k:2,s:[S(F('XKF3','IPN',i0('XKF3')),'північ',0),S(F('XKF3','IPE',i0('XKF3')),'схід',1)]},F('XKF3','IVN',i0('XKF3'))&&{t:'Розбіжність швидкості',u:'м/с',k:2,s:[S(F('XKF3','IVN',i0('XKF3')),'північ',0),S(F('XKF3','IVE',i0('XKF3')),'схід',1),S(F('XKF3','IVD',i0('XKF3')),'вниз',2)]},F('XKF3','IYAW',i0('XKF3'))&&{t:'Розбіжність курсу',u:'°',k:1,s:[S(F('XKF3','IYAW',i0('XKF3')),'курс',4)]}]],
+ wind:['Вітер',()=>D.wind?[{t:'Швидкість вітру',u:'м/с',k:1,lo:0,s:[S(D.windS,'вітер',0,{gap:900})],n:'Оцінка за п\'ятихвилинками: який вітер пояснює нахил дрона за такої швидкості над землею.'},{t:'Звідки дме',u:'°',k:0,s:[S(D.windD,'напрямок',2,{gap:900})]},cSpd(),{t:'Нахил дрона',u:'°',k:1,lo:0,s:[S(tilt(),'нахил',1)]}]:[]],
+ sys:['Польотник',()=>[F('POWR','Vcc')&&{t:'Живлення польотника',u:'В',k:2,s:[S(F('POWR','Vcc'),'Vcc',0)]},F('PM','Load')&&{t:'Завантаження процесора',u:'%',k:0,lo:0,s:[S(sc(F('PM','Load'),.1),'процесор',1)]},F('MCU','MTemp')&&{t:'Температура',u:'°C',k:0,s:[S(F('MCU','MTemp'),'процесор',1),S(F('IMU','T',i0('IMU')),'IMU',0),S(F('BARO','Temp',i0('BARO')),'барометр',2)]},F('PM','NLon')&&{t:'Довгі цикли',u:'за інтервал',k:0,lo:0,s:[S(F('PM','NLon'),'цикли',7)]},F('PM','Mem')&&{t:'Вільна пам\'ять',u:'КБ',k:0,lo:0,s:[S(sc(F('PM','Mem'),1/1024),'пам\'ять',5)]}]]};
+const sc=(s,k)=>s&&{t:s.t,v:s.v.map(v=>v*k)},pc=s=>sc(s,100),cm=s=>sc(s,L0.unit.CTUN&&L0.by.CTUN.fmt[L0.by.CTUN.cols.indexOf('CRt')]==='h'?.01:1);
+const capNeed=()=>{const m=D.rel.v.reduce((a,v)=>Math.max(a,v),0)*2+50;return{t:PRED.t,v:PRED.need.map(v=>v==null?NaN:Math.min(m,Math.max(0,v)))};};
+const tilt=()=>{const a=F('ATT','Roll'),b=F('ATT','Pitch'),r=Math.PI/180;return{t:a.t,v:a.v.map((v,i)=>Math.acos(Math.cos(v*r)*Math.cos(b.v[i]*r))/r)};};
+const tr=(a,t)=>{const r=el('tr',t!=null?{'data-t':t,tabindex:0}:{},...a.map(v=>el('td',{text:v})));if(t!=null){r.onclick=()=>{setCur(t,true);};r.onkeydown=e=>{if(e.key==='Enter')r.onclick();};}return r;},th=a=>el('tr',{},...a.map(v=>el('th',{text:v})));
+function lossTable(){if(!D.loss.length)return null;return el('div',{class:'scroll',style:'margin-top:12px'},el('table',{},th(['№','Початок','Тривалість','Від зльоту','Висота','Відновився на','Failsafe']),...D.loss.map((q,i)=>tr([i+1,hm(q.a),dur(q.b-q.a),num(q.da/1000,1)+' км',num(q.ha,0)+' м',q.open?'не відновився':num(q.db/1000,1)+' км, '+num(q.hb,0)+' м',q.fs?'так':'ні'],q.a))));}
+function motTable(){if(!D.motors.length)return null;const a=D.motors.reduce((s,m)=>s+m.avg,0)/D.motors.length;return el('div',{class:'scroll',style:'margin-top:12px'},el('table',{},th(['Мотор','Вихід','Середня команда','Від середнього','Частка діапазону','На максимумі']),...D.motors.map(m=>tr(['№'+m.mo,'SERVO'+m.ch,num(m.avg,0)+' мкс',(m.avg>a?'+':'')+num(m.avg-a,0),num(m.pct,0)+'%',num(m.sat*100,1)+'%']))));}
+
+/* ---------- tabs ---------- */
+const CUSTOM=[];
+function tabs(){const A=Object.entries(PRE).filter(([k,v])=>k!=='wind'||D.wind).map(([k,v])=>[k,v[0]]).concat([['own','Свій графік'],['ev','Події'],['par','Параметри']]);if(PH.matches)A.unshift(['find','Висновки']);$('tabs').replaceChildren(...A.map(([k,t])=>el('button',{type:'button',role:'tab','aria-selected':String(k===TAB),text:t,onclick:()=>tab(k)})));}
+function tab(k){TAB=k;tabs();pane();}
+// charts share the visible height, so that a whole set fits next to the map; below 118 px a chart is unreadable and the side scrolls instead
+function fit(){if(!charts.length||TAB==='own')return;const P=$('pane');if(PH.matches){P.firstElementChild.style.gridTemplateColumns='';charts.forEach(c=>c.setH(c.h0));return;}const g=P.firstElementChild,n=charts.length,W=P.clientWidth,tbl=P.children.length>1,ch=Math.max(...charts.map(c=>c.box.offsetHeight-c.cv.offsetHeight-[...c.box.querySelectorAll('p:not([hidden]),div:not(.lg):not([hidden])')].reduce((s,e)=>s+e.offsetHeight,0)));
+  // the number of columns that keeps charts close to 2.2 : 1 and leaves no scrolling if possible
+  let best=null;for(let c=1;c<=Math.min(n,Math.max(1,Math.floor(W/300)));c++){const rows=Math.ceil(n/c),raw=Math.floor((P.clientHeight*(tbl?.62:1)-8*(rows-1))/rows-ch)-1,h=Math.max(96,Math.min(420,raw)),w=(W-8*(c-1))/c,q=Math.abs(Math.log(w/h/2.2))+(raw<96?3:0)+(rows*c-n)*.08;if(!best||q<best.q)best={c,h,q};}
+  g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;charts.forEach(c=>c.setH(best.h));}
+function pane(){const P=$('pane'),fb=$('fBox');charts=[];P.scrollTop=0;if(TAB==='find'){if(PH.matches){P.replaceChildren(fb);redraw();return;}TAB='main';tabs();}if(fb.parentNode!==$('left'))$('left').append(fb);if(PRE[TAB]){const g=el('div',{class:'charts'});charts=PRE[TAB][1]().filter(Boolean).map(Chart).filter(Boolean);g.append(...charts.map(c=>c.box));const x=PRE[TAB][2]&&PRE[TAB][2]();P.replaceChildren(charts.length?g:el('p',{class:'empty',text:'У цьому лозі таких даних немає.'}),...(x?[x]:[]));}
+  else if(TAB==='own')own(P);else if(TAB==='ev')evs(P);else pars(P);fit();redraw();}
+function own(P){const g=el('div',{class:'charts',style:'grid-template-columns:minmax(0,1fr)'}),tree=el('div'),q=el('input',{type:'search',placeholder:'Повідомлення або поле: ATT, Volt…','aria-label':'Пошук поля'});
+  const has=(m,c,i)=>CUSTOM.some(h=>h.s.some(s=>s.id===m+c+i));
+  const ref=()=>{charts=CUSTOM.map(h=>Chart({t:h.s.map(s=>s.label).join(', '),u:h.u,h:220,s:h.s,x:el('button',{class:'x',text:'Прибрати',type:'button',onclick:()=>{CUSTOM.splice(CUSTOM.indexOf(h),1);ref();}})})).filter(Boolean);g.replaceChildren(...(charts.length?charts.map(c=>c.box):[el('p',{class:'empty',text:'Обери поля ліворуч. Поля з однаковою одиницею лягають на один графік, з різними — на окремі, з однією шкалою часу.'})]));list();redraw();};
+  const add=(m,c,i)=>{const id=m+c+i;for(const h of CUSTOM){const k=h.s.findIndex(s=>s.id===id);if(k>=0){h.s.splice(k,1);if(!h.s.length)CUSTOM.splice(CUSTOM.indexOf(h),1);ref();return;}}const s=F(m,c,i);if(!s)return;const u=s.unit&&s.unit!=='UNKNOWN'?s.unit:'';let h=CUSTOM.find(h=>h.u===u&&(u||h.m===m)&&h.s.length<8);if(!h){h={u,m,s:[]};CUSTOM.push(h);}const used=h.s.map(s=>s.c),k=C.findIndex(c=>!used.includes(c));h.s.push(Object.assign(S(s,m+'.'+c+(i!=null?`[${i}]`:''),k),{id}));ref();};
+  const open=new Set();const list=()=>{const f=q.value.trim().toLowerCase();tree.replaceChildren(...Object.values(L0.by).filter(m=>m.cols.includes('TimeUS')&&!['FMT','FMTU','UNIT','MULT','PARM','MSG'].includes(m.name)).sort((a,b)=>a.name<b.name?-1:1).map(m=>{const cs=m.cols.map((c,i)=>[c,m.fmt[i]]).filter(([c,t])=>c!=='TimeUS'&&!'nNZa'.includes(t)&&c!==L0.inst[m.name]).map(q=>q[0]),hit=m.name.toLowerCase().includes(f),cc=hit?cs:cs.filter(c=>c.toLowerCase().includes(f));if(!cc.length)return null;
+      const d=el('details',f&&f.length>1||open.has(m.name)?{open:''}:{},el('summary',{},m.name+' ',el('small',{text:m.n.toLocaleString('uk-UA')+' записів'})));d.ontoggle=()=>d.open?(open.add(m.name),fill()):open.delete(m.name);const fill=()=>{if(d.children.length>1)return;const I=L0.insts(m.name);(I.length?I.slice(0,8):[undefined]).forEach(i=>d.append(el('div',{class:'f'},I.length>1?el('small',{text:'№'+i,style:'width:100%;color:var(--mute)'}):null,...cc.map(c=>el('button',{type:'button',text:c+((L0.unit[m.name]||{})[c]&&(L0.unit[m.name]||{})[c]!=='UNKNOWN'?`, ${L0.unit[m.name][c]}`:''),class:has(m.name,c,i)?'on':'','aria-pressed':String(has(m.name,c,i)),onclick:()=>add(m.name,c,i)})))));};if(d.open)fill();return d;}).filter(Boolean));};
+  q.oninput=list;P.replaceChildren(el('div',{class:'fields'},el('div',{},el('div',{class:'tools'},q),el('div',{class:'tree'},tree)),g));ref();}
+function evs(P){const q=el('input',{type:'search',placeholder:'Пошук у подіях','aria-label':'Пошук у подіях'}),all=el('input',{type:'checkbox'}),b=el('div',{class:'scroll'});const K={msg:'повідомлення',mode:'режим',err:'помилка',ev:'подія'};
+  const go=()=>{const f=q.value.toLowerCase(),A=(all.checked?D.ev.map(v=>({...v,n:1})):FLOG.short(D)).filter(v=>v.s.toLowerCase().includes(f));b.replaceChildren(el('table',{},th(['Час','Вид','Що сталося','Від зльоту']),...A.slice(0,3000).map(v=>tr([hm(v.t),K[v.k],v.s+(v.n>1?` ×${v.n}`:''),num(at(D.dist,v.t,1e9)/1000,1)+' км'],v.t))));};q.oninput=all.onchange=go;go();
+  P.replaceChildren(el('div',{class:'tools'},q,el('label',{},all,'Показати все, зі службовими')),b);}
+function pars(P){const q=el('input',{type:'search',placeholder:'Параметр: BATT, RTL_ALT…','aria-label':'Пошук параметра'}),ch=el('input',{type:'checkbox'}),b=el('div',{class:'scroll'}),hd=Object.keys(L0.paramDef).length>0,f6=v=>v==null?'—':String(+v.toPrecision(7)).replace('.',',');ch.checked=hd;
+  const N=Object.keys(L0.param).sort(),dif=n=>n in L0.paramDef&&Math.abs(L0.param[n]-L0.paramDef[n])>1e-6*Math.max(1,Math.abs(L0.param[n]));const go=()=>{const f=q.value.toUpperCase(),A=N.filter(n=>n.includes(f)&&(!ch.checked||dif(n)));b.replaceChildren(el('table',{},th(['Параметр','Значення',hd?'Типове':'']),...A.map(n=>tr([n,f6(L0.param[n]),hd?f6(L0.paramDef[n]):'']))));};q.oninput=ch.onchange=go;go();
+  P.replaceChildren(el('div',{class:'tools'},q,hd?el('label',{},ch,'Лише змінені'):null,el('button',{type:'button',text:'Зберегти .param',onclick:()=>dl(NAME.replace(/\.bin$/i,'')+'.param',N.map(n=>n+','+L0.param[n]).join('\n'))})),b);}
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(location.hash==='#last')loadLast();else idb('readonly',s=>s.get('last')).then(v=>{if(v&&!D)$('drop').append(el('p',{style:'margin:16px 0 0'},el('button',{type:'button',text:'Відкрити останній: '+v.name,onclick:loadLast})));}).catch(()=>{});
+})();
+</script></body></html>
