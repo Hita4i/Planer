@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Інструкція: порівняння логів</title>
+<meta name="description" content="Як порівняти 2–4 логи ArduPilot і розібрати один лог: схема екрана, швидкий старт, пояснення вкладок і показників.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B1220;--bg2:#111a2e;--line:#243049;--ink:#E7ECF5;--mute:#93A1B8;--sky:#38BDF8;--yel:#FACC15;--ok:#4ADE80;--bad:#F87171;--org:#FB923C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px}
+h1,h2,h3{line-height:1.08;margin:0}
+a{color:var(--sky)}
+button{font:inherit}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,48px);align-items:center}
+.top h1{font-size:clamp(32px,5vw,50px);font-weight:800}
+.top p.lead{font-size:18px;color:var(--mute);max-width:34em;margin:14px 0 20px}
+.cta{display:flex;flex-wrap:wrap;gap:10px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:700;text-decoration:none}
+.cta .p{background:var(--sky);color:#0B1220}.cta .s{border:2px solid var(--line);color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.stage svg{width:100%;height:auto;display:block;border-radius:18px;border:1px solid var(--line);background:#0B1220}
+.hs{cursor:pointer}.hs circle.r{fill:var(--yel);stroke:#0B1220;stroke-width:2}.hs text{font:800 13px Onest,sans-serif;fill:#0B1220;pointer-events:none}
+.hs.on circle.r{fill:var(--sky)}
+.hs:focus{outline:none}.hs:focus-visible circle.r{stroke:#fff;stroke-width:3}
+.tip{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;min-height:176px}
+.tip h3{font-size:19px;margin-bottom:8px}.tip p{margin:0 0 8px;color:var(--ink)}.tip small{color:var(--mute);font-size:13px}
+.tipnav{display:flex;gap:8px;margin-top:10px}.tipnav button{min-height:44px;flex:1;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.stage{grid-template-columns:minmax(0,1fr)}.tip{min-height:0}}
+</style>
+<header class="band">
+<div class="wrap top">
+  <div>
+    <h1>Порівняння логів: як ним користуватися</h1>
+    <p class="lead">Відкрий від двох до чотирьох логів ArduPilot (.bin) разом — і побачиш, що змінилося між польотами: струм, вібрація, керування, зв'язок, батарея й параметри. Натисни на жовті цифри на схемі, щоб дізнатися, що де.</p>
+    <div class="cta"><a class="p" href="analiz.html">Відкрити логи</a><a class="s" href="#start">Швидкий старт</a><a class="s" href="instrukciya.html">Інструкція до планувальника</a></div>
+  </div>
+  <div class="stage">
+    <svg id="mock" viewBox="0 0 640 462" role="img" aria-label="Схема екрана порівняння логів з пронумерованими підказками">
+      <text x="16" y="28" font-size="15" font-weight="800" fill="#E7ECF5" text-anchor="start">Порівняння логів</text><rect x="330" y="12" width="128" height="24" rx="7" fill="#1B2840" stroke="#243049"/><text x="394.0" y="28" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Копіювати висновки</text><rect x="466" y="12" width="78" height="24" rx="7" fill="#1B2840" stroke="#243049"/><text x="505.0" y="28" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">＋ Додати лог</text><rect x="552" y="12" width="48" height="24" rx="7" fill="#1B2840" stroke="#243049"/><text x="576.0" y="28" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Заново</text><circle cx="618" cy="24" r="12" fill="none" stroke="#475569" stroke-width="1.5"/><text x="618" y="28.5" font-size="13" font-weight="800" fill="#93A1B8" text-anchor="middle">?</text><rect x="16" y="46" width="298" height="40" rx="10" fill="#111a2e" stroke="#5b7396"/><rect x="24" y="54" width="24" height="24" rx="6" fill="#338ced"/><text x="36" y="71" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">A</text><text x="56" y="64" font-size="11.5" font-weight="700" fill="#E7ECF5" text-anchor="start">старі пропелери</text><text x="56" y="78" font-size="9.5" font-weight="500" fill="#93A1B8" text-anchor="start">14 хв у повітрі</text><rect x="206" y="56" width="54" height="20" rx="7" fill="#2a3b57" stroke="#243049"/><text x="233.0" y="70" font-size="9.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Базовий</text><rect x="266" y="56" width="42" height="20" rx="7" fill="#1B2840" stroke="#243049"/><text x="287" y="70" font-size="9.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Розбір</text><rect x="326" y="46" width="298" height="40" rx="10" fill="#111a2e" stroke="#243049"/><rect x="334" y="54" width="24" height="24" rx="6" fill="#e76624"/><text x="346" y="71" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">B</text><text x="366" y="64" font-size="11.5" font-weight="700" fill="#E7ECF5" text-anchor="start">нові пропелери</text><text x="366" y="78" font-size="9.5" font-weight="500" fill="#93A1B8" text-anchor="start">14 хв у повітрі</text><rect x="474" y="56" width="96" height="20" rx="7" fill="#1B2840" stroke="#243049"/><text x="522.0" y="70" font-size="9.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Зробити базовим</text><rect x="576" y="56" width="42" height="20" rx="7" fill="#1B2840" stroke="#243049"/><text x="597" y="70" font-size="9.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Розбір</text><rect x="16" y="98" width="62" height="22" rx="7" fill="#E7ECF5" stroke="#243049"/><text x="47.0" y="113" font-size="10.5" font-weight="700" fill="#0B1220" text-anchor="middle">Головне</text><rect x="84" y="98" width="60" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="114.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Графіки</text><rect x="150" y="98" width="74" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="187.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Параметри</text><rect x="230" y="98" width="50" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="255.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Треки</text><rect x="286" y="98" width="58" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="315.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Зв'язок</text><rect x="350" y="98" width="60" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="380.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Батарея</text><rect x="416" y="98" width="118" height="22" rx="7" fill="#1B2840" stroke="#243049"/><text x="475.0" y="113" font-size="10.5" font-weight="700" fill="#E7ECF5" text-anchor="middle">Мотори й вібрація</text><rect x="16" y="132" width="252" height="300" rx="10" fill="#111a2e" stroke="#243049"/><text x="28" y="152" font-size="12" font-weight="800" fill="#E7ECF5" text-anchor="start">B проти A</text><rect x="280" y="132" width="344" height="300" rx="10" fill="#111a2e" stroke="#243049"/><text x="424" y="152" font-size="12" font-weight="800" fill="#338ced" text-anchor="start">A</text><text x="524" y="152" font-size="12" font-weight="800" fill="#e76624" text-anchor="start">B</text><circle cx="36" cy="176" r="8" fill="#4ADE80"/><text x="36" y="180" font-size="10" font-weight="800" fill="#0B1220" text-anchor="middle">✓</text><text x="52" y="176" font-size="11" font-weight="700" fill="#E7ECF5" text-anchor="start">Той самий дрон</text><text x="52" y="191" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">серійний номер збігається</text><path d="M16 203h252" stroke="#243049"/><circle cx="36" cy="228" r="8" fill="#38BDF8"/><text x="36" y="232" font-size="10" font-weight="800" fill="#0B1220" text-anchor="middle">i</text><text x="52" y="228" font-size="11" font-weight="700" fill="#E7ECF5" text-anchor="start">Умови польотів різні</text><text x="52" y="243" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">вітер 3 і 7 м/с</text><path d="M16 255h252" stroke="#243049"/><circle cx="36" cy="280" r="8" fill="#4ADE80"/><text x="36" y="284" font-size="10" font-weight="800" fill="#0B1220" text-anchor="middle">✓</text><text x="52" y="280" font-size="11" font-weight="700" fill="#E7ECF5" text-anchor="start">Вібрація, середня Z: 6,1 проти 11,4</text><text x="52" y="295" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">менше на 46%, це краще</text><path d="M16 307h252" stroke="#243049"/><circle cx="36" cy="332" r="8" fill="#FACC15"/><text x="36" y="336" font-size="10" font-weight="800" fill="#0B1220" text-anchor="middle">!</text><text x="52" y="332" font-size="11" font-weight="700" fill="#E7ECF5" text-anchor="start">Похибка крену: 0,9° проти 0,5</text><text x="52" y="347" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">більше на 80%, це гірше</text><path d="M16 359h252" stroke="#243049"/><circle cx="36" cy="384" r="8" fill="#38BDF8"/><text x="36" y="388" font-size="10" font-weight="800" fill="#0B1220" text-anchor="middle">i</text><text x="52" y="384" font-size="11" font-weight="700" fill="#E7ECF5" text-anchor="start">Різних параметрів: 7</text><text x="52" y="399" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">перелік на вкладці «Параметри»</text><path d="M16 411h252" stroke="#243049"/><rect x="512" y="162" width="112" height="37" fill="#16314a"/><path d="M280 162h344" stroke="#243049"/><text x="292" y="185" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Звичайний струм, А</text><text x="424" y="185" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">83</text><text x="524" y="185" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">74</text><text x="558" y="185" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▼ 11%</text><path d="M280 200h344" stroke="#243049"/><text x="292" y="223" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Середній газ, %</text><text x="424" y="223" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">20</text><text x="524" y="223" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">18</text><text x="558" y="223" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▼ 10%</text><rect x="512" y="238" width="112" height="37" fill="#173a2c"/><path d="M280 238h344" stroke="#243049"/><text x="292" y="261" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Вібрація Z, м/с²</text><text x="424" y="261" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">11,4</text><text x="524" y="261" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">6,1</text><text x="558" y="261" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▼ 46%</text><rect x="512" y="276" width="112" height="37" fill="#173a2c"/><path d="M280 276h344" stroke="#243049"/><text x="292" y="299" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Різниця CW і CCW, мкс</text><text x="424" y="299" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">68</text><text x="524" y="299" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">31</text><text x="558" y="299" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▼ 54%</text><rect x="512" y="314" width="112" height="37" fill="#432733"/><path d="M280 314h344" stroke="#243049"/><text x="292" y="337" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Похибка крену, °</text><text x="424" y="337" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">0,50</text><text x="524" y="337" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">0,90</text><text x="558" y="337" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▲ 80%</text><path d="M280 352h344" stroke="#243049"/><text x="292" y="375" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Опір на комірку, мОм</text><text x="424" y="375" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">0,9</text><text x="524" y="375" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">0,9</text><text x="558" y="375" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start"></text><path d="M280 390h344" stroke="#243049"/><text x="292" y="413" font-size="10.5" font-weight="500" fill="#93A1B8" text-anchor="start">Найнижча, В/комірку</text><text x="424" y="413" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">3,42</text><text x="524" y="413" font-size="12" font-weight="700" fill="#E7ECF5" text-anchor="start">3,47</text><text x="558" y="413" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">▲ 1%</text><text x="16" y="452" font-size="10" font-weight="500" fill="#93A1B8" text-anchor="start">Приклад із вигаданими цифрами</text>
+      <g id="hss"></g>
+    </svg>
+    <div class="tip" id="tip" aria-live="polite"><h3>Натисни на цифру</h3><p>Кожна жовта цифра на схемі — це кнопка або частина сторінки порівняння. Пояснення з'явиться тут.</p><small>Або гортай стрілками.</small>
+      <div class="tipnav"><button id="tPrev" type="button" aria-label="Попередня підказка">←</button><button id="tNext" type="button" aria-label="Наступна підказка">→</button></div></div>
+  </div>
+</div>
+</header>
+
+<style>
+.start{background:var(--bg2);border-block:1px solid var(--line)}
+.start h2,.sec h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:18px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{position:relative;padding:18px 16px 16px 62px;border-radius:16px;background:var(--bg);border:1px solid var(--line)}
+.steps li::before{counter-increment:s;content:counter(s);position:absolute;left:14px;top:16px;width:36px;height:36px;border-radius:50%;background:var(--sky);color:#0B1220;font-weight:800;display:grid;place-items:center;font-size:17px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}.steps span{color:var(--mute)}
+.steps li.done{border-color:var(--ok)}.steps li.done::before{content:'✓';background:var(--ok)}
+.steps button{margin-top:10px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.prog{height:8px;border-radius:4px;background:var(--line);margin:0 0 18px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+</style>
+<section class="band start" id="start">
+<div class="wrap">
+  <h2>Швидкий старт — шість кроків</h2>
+  <div class="prog" aria-hidden="true"><i id="pbar"></i></div>
+  <ol class="steps" id="steps"></ol>
+</div>
+</section>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tools .wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:10px}
+#q{flex:1 1 260px;min-height:46px;font-size:16px;padding:0 16px;border-radius:23px;border:1.5px solid var(--line);background:var(--bg2);color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;flex:1 1 100%;padding-bottom:2px}
+.chips a{flex:none;min-height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.tools button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.tools{position:static}}
+</style>
+<div class="tools">
+  <div class="wrap">
+    <input id="q" type="search" placeholder="Пошук: базовий, вібрація, опір, PID…" aria-label="Пошук в інструкції" autocomplete="off">
+    <button id="openAll" type="button">Розгорнути все</button>
+    <nav class="chips" id="chips" aria-label="Розділи"></nav>
+  </div>
+</div>
+
+<style>
+.sec{border-bottom:1px solid var(--line)}
+.sec .intro{color:var(--mute);max-width:46em;margin:-8px 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+details.c{background:var(--bg2);border:1px solid var(--line);border-radius:14px}
+details.c>summary{list-style:none;cursor:pointer;padding:14px 44px 14px 16px;font-weight:700;font-size:17px;position:relative;min-height:44px}
+details.c>summary::-webkit-details-marker{display:none}
+details.c>summary::after{content:'▾';position:absolute;right:16px;top:14px;color:var(--mute);transition:transform .15s}
+details.c[open]>summary::after{transform:rotate(180deg)}
+details.c>div{padding:0 16px 14px;color:var(--ink)}
+details.c p{margin:0 0 8px}details.c ul{margin:0 0 8px;padding-left:20px}details.c li{margin:3px 0}
+.k{display:inline-block;padding:1px 8px;border-radius:7px;background:#0B1220;border:1px solid var(--line);font-weight:700;font-size:14px;white-space:nowrap}
+.note{border-left:3px solid var(--yel);padding:2px 0 2px 10px;color:var(--mute);font-size:15px}
+mark{background:rgba(250,204,21,.35);color:inherit;border-radius:3px}
+.empty{display:none;color:var(--mute);padding:24px 0}
+</style>
+<main id="secs"></main>
+<p class="band empty" id="empty">Нічого не знайдено. Спробуй інше слово — наприклад «батарея», «графік» чи «параметри».</p>
+
+<style>
+footer{color:var(--mute);font-size:14px}footer p{margin:0 0 6px;max-width:60em}
+</style>
+<footer class="band">
+<div class="wrap">
+  <p>Логи нікуди не надсилаються: усе рахується у твоєму браузері. Знімки на карті: Esri, Maxar, Earthstar Geographics.</p>
+  <p>Кількість комірок, внутрішній опір і вітер — оцінки. Дивись на різницю між польотами, а не на саме число.</p>
+</div>
+</footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+
+// ---------- hotspots on the screen mock ----------
+const HS=[
+ {x:508,y:42,t:'Додати лог',p:['Додає ще один файл .bin до відкритих. Разом — не більше чотирьох. Можна й просто перетягнути файли на сторінку.','«Почати заново» закриває всі логи й відкриває нові.']},
+ {x:330,y:12,t:'Копіювати висновки',p:['Копіює всі висновки текстом: зручно вставити в чат або нотатки.']},
+ {x:618,y:44,t:'Ця інструкція',p:['Кнопка «?» завжди в правому верхньому куті сторінки з логами.']},
+ {x:174,y:66,t:'Назва логу',p:['Натисни на назву й перейменуй: «старі пропелери», «антена 8 dBi», «до PID». Так легше читати таблиці й графіки.','Літера й колір лишаються за логом на всіх вкладках.']},
+ {x:530,y:88,t:'Базовий лог',p:['З ним порівнюються всі інші. Зазвичай це політ «до змін». Базовим можна зробити будь-який лог.']},
+ {x:618,y:86,t:'Розбір',p:['Відкриває повний розбір одного логу: карта, програвання, усі графіки й події. Повернутися — «← Порівняння» вгорі.']},
+ {x:554,y:109,t:'Вкладки',p:['Головне — висновки й таблиця. Графіки, Параметри, Треки, Зв\'язок, Батарея, Мотори й вібрація — подробиці. Кожна описана нижче.']},
+ {x:268,y:176,t:'Той самий дрон чи різні',p:['Сторінка порівнює серійні номери польотників, раму й кількість комірок. Якщо дрони різні, відмінності показують різницю між машинами, а не наслідок налаштувань.']},
+ {x:268,y:228,t:'Умови польотів',p:['Попередження, якщо відрізнялись швидкість, вітер, заряд на старті чи відстань. Тоді струм, витрату й похибки порівнюй обережно.']},
+ {x:268,y:280,t:'Висновок',p:['Зелений — стало краще, жовтий — гірше, синій — просто різниця, яку не можна назвати доброю чи поганою. Найпомітніше — вище.']},
+ {x:500,y:256,t:'Колір клітинки',p:['Зелена — краще за базовий лог, червона — гірше, синя — помітна різниця. Без кольору — різниця мала.']},
+ {x:612,y:332,t:'Стрілка й відсоток',p:['Наскільки більше або менше, ніж у базовому лозі. Якщо назва рядка підкреслена, наведи на неї — побачиш пояснення.']}
+];
+let cur=-1;
+$('hss').innerHTML=HS.map((h,i)=>`<g class="hs" tabindex="0" role="button" data-i="${i}" aria-label="${h.t}"><circle class="r" cx="${h.x}" cy="${h.y}" r="12"/><text x="${h.x}" y="${h.y+4.5}" text-anchor="middle">${i+1}</text></g>`).join('');
+const showTip=i=>{cur=(i+HS.length)%HS.length;const h=HS[cur];
+  $('tip').querySelector('h3').textContent=`${cur+1}. ${h.t}`;
+  $('tip').querySelectorAll('p,small').forEach(e=>e.remove());
+  const nav=$('tip').querySelector('.tipnav');h.p.forEach(t=>{const p=document.createElement('p');p.textContent=t;nav.before(p);});
+  document.querySelectorAll('.hs').forEach((g,k)=>g.classList.toggle('on',k===cur));};
+$('hss').addEventListener('click',e=>{const g=e.target.closest('.hs');if(g)showTip(+g.dataset.i);});
+$('hss').addEventListener('keydown',e=>{const g=e.target.closest('.hs');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();showTip(+g.dataset.i);}});
+$('tPrev').onclick=()=>showTip(cur<0?HS.length-1:cur-1);$('tNext').onclick=()=>showTip(cur+1);
+
+// ---------- quick start ----------
+const ST=[
+ ['Збережи логи з польотника','Файли .bin лежать на картці пам\'яті польотника в теці APM/LOGS. Їх можна завантажити й через Mission Planner.'],
+ ['Відкрий два–чотири файли разом','На сторінці розбору натисни «Обрати файли» й познач кілька. Або відкрий один і натисни «＋ Порівняти».'],
+ ['Дай логам зрозумілі назви','Натисни на назву вгорі: «старі пропелери», «нові пропелери».'],
+ ['Обери базовий лог','Це політ, з яким порівнюєш, зазвичай «до змін».'],
+ ['Прочитай «Головне»','Спершу подивись, чи той самий дрон і чи схожі умови. Потім — що стало краще, а що гірше.'],
+ ['Перевір на графіках','На вкладці «Графіки» увімкни потрібний показник і подивись, чи різниця тримається весь політ, а не в одну мить.']
+];
+let done=[];try{done=JSON.parse(localStorage.getItem('pl-guide-logs-steps')||'[]');}catch(e){}
+const drawSteps=()=>{$('steps').innerHTML=ST.map((s,i)=>`<li class="${done.includes(i)?'done':''}"><b>${s[0]}</b><span>${s[1]}</span><br><button type="button" data-s="${i}">${done.includes(i)?'Скасувати':'Готово'}</button></li>`).join('');
+  $('pbar').style.width=(done.length/ST.length*100)+'%';};
+$('steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=+b.dataset.s;done=done.includes(i)?done.filter(x=>x!==i):done.concat(i);try{localStorage.setItem('pl-guide-logs-steps',JSON.stringify(done));}catch(e){}drawSteps();});
+drawSteps();
+
+// ---------- sections ----------
+const K=t=>`<span class="k">${t}</span>`;
+const SEC=[
+ {id:'begin',t:'Початок',i:'Які логи підходять і як з ними працювати.',c:[
+  ['Як відкрити логи',`<ul><li>${K('Обрати файли')} — познач 2–4 файли .bin одразу.</li><li>Або перетягни їх на сторінку.</li><li>Або відкрий один лог і натисни ${K('＋ Порівняти')}.</li><li>З планувальника: «📈 Лог польоту» → «📊 Розширений розбір логу», далі ${K('＋ Порівняти')}.</li></ul><p class="note">Великі логи (понад 100 МБ) займають багато пам'яті. На телефоні порівнюй по два.</p>`],
+  ['Базовий лог',`<p>Усі відсотки й висновки рахуються від нього. Натисни ${K('Зробити базовим')} біля потрібного логу — і все перерахується.</p>`],
+  ['Коли порівняння чесне',`<p>Найточніше — той самий дрон, схожий маршрут і швидкість, схожа погода й повна батарея на старті. Змінюй щось одне за раз: пропелери або PID, але не все разом.</p><p class="note">Якщо дрони чи умови різні, сторінка про це попередить першими рядками.</p>`],
+  ['Лог без GPS',`<p>Теж порівнюється. Немає лише треку, відстані й швидкості; батарея, мотори, вібрація, керування й параметри працюють.</p>`]]},
+ {id:'tabs7',t:'Вкладки порівняння',i:'Що показує кожна і як нею користуватися.',c:[
+  ['Головне',`<p>Ліворуч — висновки словами: спершу про дрон і умови, далі найпомітніші відмінності. Праворуч — таблиця показників за весь політ.</p><p>Зелене — краще, червоне — гірше, синє — помітна різниця без оцінки. Наприклад, менший струм може означати легший дрон, а може — повільніший політ.</p>`],
+  ['Графіки',`<ul><li>Увімкни показники кнопками: висота, струм, вібрація, газ, похибка крену та інші.</li><li><b>Вирівняти</b>: за часом від зльоту, за пройденим шляхом (коли маршрут той самий, а швидкість різна) або вручну — зсувом у секундах.</li><li><b>Згладити</b> прибирає шум, щоб лінії не зливалися.</li><li>Спершу видно спільний відрізок, тобто довжину найкоротшого польоту. ${K('Показати повністю')} відкриває все.</li><li><b>Своє поле</b>: впиши, наприклад, RATE.R і натисни Enter.</li><li>Потягни мишкою по графіку — наблизити, двічі натисни — повернути. На телефоні наближай двома пальцями.</li></ul>`],
+  ['Параметри',`<p>Лише ті параметри, що відрізняються, за групами: стабілізація, мотори, батарея, failsafe… Синя клітинка — значення не таке, як у базовому лозі, «—» — такого параметра немає.</p><p>Калібрування датчиків і лічильники сховано, бо вони різні майже завжди; їх показує галочка. ${K('Зберегти CSV')} — таблиця для Excel.</p>`],
+  ['Треки',`<p>Усі маршрути на одній карті, кожен свого кольору. Мітки ✕ — де губився зв'язок. Повзунок рухає всі дрони одночасно: видно, де кожен був на тій самій хвилині.</p><p>${K('Звести зльоти в одну точку')} — порівняти форму маршрутів, якщо літали в різних місцях. Карта в цьому режимі не відповідає справжньому місцю польоту.</p>`],
+  ['Зв\'язок',`<ul><li><b>Де рвався зв'язок</b> — відстань і висота кожного обриву.</li><li><b>Скільки пакетів доходило</b> — 100% це норма того самого логу. Видно, з якої відстані канал слабшає.</li><li><b>Найдалі зі зв'язком</b> — для різних висот.</li></ul><p class="note">Обриви порівнюються в «Головному» лише тоді, коли відстань польотів схожа. Рельєф на різних маршрутах різний.</p>`],
+  ['Батарея',`<p>Напруга однієї комірки залежно від витрачених ампер-годин. Другий графік прибирає просідання від струму, тому ним зручніше порівнювати різні польоти.</p><p>Батарея старіє, якщо в тих самих умовах опір зростає, а напруга 3,5 В настає раніше.</p><p class="note">Порівнюй ту саму батарею, повністю заряджену й за схожої температури.</p>`],
+  ['Мотори й вібрація',`<p>Середнє навантаження кожного мотора й вібрація по осях. Графік «Вібрація Z за різного газу» чесніший за середнє: порівнюй криві на однаковому газі.</p>`]]},
+ {id:'howto',t:'Що порівнювати',i:'Готові рецепти для частих випадків.',c:[
+  ['Нові пропелери або мотори',`<p>Зависни на хвилину на тій самій висоті до й після заміни. Дивись: «Звичайний струм», «Середній газ», вібрацію X, Y, Z і «Різниця CW і CCW». Менше — краще.</p>`],
+  ['Нові налаштування PID',`<p>Дивись «Похибка крену», «Похибка тангажу», «Похибка висоти» і вібрацію. На «Параметрах» перевір, що змінилося саме те, що хотів.</p><p class="note">Вітер сильно впливає на похибки. Літай в один день або порівнюй по кілька польотів.</p>`],
+  ['Інша антена чи підсилювач',`<p>Той самий маршрут і висота. Вкладка «Зв'язок»: чи далі почалися обриви і з якої відстані падає відсоток пакетів.</p>`],
+  ['Стан батареї',`<p>Ту саму батарею порівнюй раз на місяць: «Внутрішній опір» і після скількох А·год настає 3,5 В.</p>`],
+  ['Один дрон працює добре, інший — ні',`<p>Зроби базовим справний. Почни з «Параметрів»: там одразу видно, що налаштовано інакше. Потім мотори й вібрація.</p>`]]},
+ {id:'words',t:'Що означають показники',i:'Коротко про рядки таблиці.',c:[
+  ['Звичайний струм, потужність, швидкість',`<p>Медіана за час польоту: половину часу було більше, половину — менше. Короткі стрибки на неї майже не впливають.</p>`],
+  ['Внутрішній опір',`<p>Наскільки просідає напруга, коли струм зростає. Рахується за стрибками струму в польоті й враховує дроти. Більший опір — сильніше просідання й нагрів. Холодна батарея теж має більший опір.</p>`],
+  ['Розкид моторів, різниця CW і CCW',`<p><b>Розкид</b> — різниця між найбільш і найменш навантаженим мотором. Часто це зміщений центр ваги.</p><p><b>CW і CCW</b> — різниця між моторами, що крутяться за й проти годинникової. Велика різниця: дрон весь час докручує курс. Перевір, чи не повернуті промені й чи однакові пропелери.</p>`],
+  ['Вібрація і зашкалювання',`<p>До 30 м/с² — норма, понад 60 — небезпечно. «Зашкалювань» має бути 0: це моменти, коли датчик не встигав виміряти рух.</p>`],
+  ['Похибка крену, тангажу, курсу, висоти',`<p>Наскільки дрон у середньому відставав від того, що йому задано. Менше — точніше керування.</p>`],
+  ['Відхилення EKF',`<p>Наскільки датчики не згодні між собою. Ближче до 0 — добре, понад 1 — польотник відкидав дані датчика.</p>`]]},
+ {id:'one',t:'Розбір одного логу',i:'Те, що відкривається, коли файл один.',c:[
+  ['Висновки',`<p>Сторінка сама шукає проблеми: обриви зв'язку, низьку батарею, вібрацію, збої GPS і навігації. Натисни на висновок — карта й графіки перейдуть до цього моменту.</p>`],
+  ['Карта і шкала часу',`<p>${K('▶')} програє політ, поруч обирається швидкість. Червоні смуги — без зв'язку. Краї шкали тягни, щоб виділити відрізок; ${K('Увесь політ')} повертає все.</p><p>Колір треку: зв'язок, режим, швидкість, висота, струм та інше.</p>`],
+  ['Графіки',`<p>Вкладки з готовими наборами: зв'язок, батарея, керування, мотори, вібрації, GPS, EKF, вітер. ${K('?')} — пояснення, ${K('Числа')} — мінімум, середнє, максимум і CSV. «Свій графік» показує будь-яке поле логу.</p>`],
+  ['Події та параметри',`<p>«Події» — повідомлення польотника, режими й помилки; натисни на рядок, щоб перейти до моменту. «Параметри» — усі налаштування, окремо змінені від типових.</p>`],
+  ['Розмір частин екрана',`<p>На комп'ютері межі між картою, висновками й графіками можна тягнути. Подвійне натискання на межу повертає як було.</p>`]]},
+ {id:'faq',t:'Питання й поради',i:'Найчастіші проблеми.',c:[
+  ['Лог не відкривається',`<p>Потрібен файл .bin з польотника ArduPilot. Файли .tlog з наземної станції та логи Betaflight ця сторінка не читає.</p>`],
+  ['Сторінка зависла або закрилася',`<p>Забракло пам'яті. Закрий інші вкладки, порівнюй по два логи, великі відкривай на комп'ютері.</p>`],
+  ['Чому немає оцінки «краще» чи «гірше»',`<p>Синє означає, що різниця залежить від самого польоту. Для обривів зв'язку оцінка з'являється, лише коли відстані польотів схожі, для опору батареї — коли дрон той самий.</p>`],
+  ['Чи зберігається порівняння',`<p>Ні, після закриття сторінки логи треба відкрити знову. Збережи висновки кнопкою ${K('Копіювати висновки')}.</p>`],
+  ['Чи бачить хтось мої логи',`<p>Ні. Файли читаються у твоєму браузері й нікуди не надсилаються. З інтернету завантажуються лише знімки карти.</p>`]]}
+];
+$('chips').innerHTML=SEC.map(s=>`<a href="#${s.id}">${s.t}</a>`).join('');
+$('secs').innerHTML=SEC.map(s=>`<section class="band sec" id="${s.id}"><div class="wrap"><h2>${s.t}</h2><p class="intro">${s.i}</p><div class="cards">${s.c.map(c=>`<details class="c"><summary>${c[0]}</summary><div>${c[1]}</div></details>`).join('')}</div></div></section>`).join('');
+
+// ---------- search ----------
+const cards=[...document.querySelectorAll('details.c')];
+cards.forEach(d=>{d.dataset.txt=d.textContent.toLowerCase();d.querySelectorAll('div').forEach(x=>x.dataset.html=x.innerHTML);});
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const hl=(el,q)=>{const div=el.querySelector('div');div.innerHTML=div.dataset.html;if(!q)return;
+  const w=document.createTreeWalker(div,NodeFilter.SHOW_TEXT),nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  const re=new RegExp(esc(q),'gi');nodes.forEach(n=>{if(!re.test(n.nodeValue))return;re.lastIndex=0;const s=document.createElement('span');s.innerHTML=n.nodeValue.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(new RegExp(esc(q).replace(/[&<>]/g,''),'gi'),m=>`<mark>${m}</mark>`);n.replaceWith(s);});};
+const run=()=>{const q=$('q').value.trim().toLowerCase();let any=0;
+  document.querySelectorAll('.sec').forEach(sec=>{let n=0;sec.querySelectorAll('details.c').forEach(d=>{const hit=!q||d.dataset.txt.includes(q);d.hidden=!hit;if(hit)n++;if(q&&hit)d.open=true;hl(d,q&&hit?q:'');});sec.hidden=!n;any+=n;});
+  $('empty').style.display=any?'none':'block';};
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(run,180);});
+let allOpen=false;$('openAll').onclick=()=>{allOpen=!allOpen;cards.forEach(d=>{if(!d.hidden)d.open=allOpen;});$('openAll').textContent=allOpen?'Згорнути все':'Розгорнути все';};
+const openHash=()=>{const h=location.hash.slice(1);if(h&&$(h)&&$(h).classList.contains('sec')){const f=$(h).querySelector('details.c');if(f)f.open=true;}};
+addEventListener('hashchange',openHash);openHash();
+}
+</script>
+</body>
+</html>
